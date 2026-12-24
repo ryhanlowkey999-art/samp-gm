@@ -20442,6 +20442,7 @@ public OnPlayerModelSelection(playerid, response, listid, modelid)
 public OnGameModeInit()
 {
 #include "gamemodes/mapping_custom.pwn"
+    LoadOwnerData();
     toyslist = LoadModelSelectionMenu("toys.txt");
 
     SetTimer("WaktuServer", 1000, true);
@@ -23154,103 +23155,123 @@ CMD:gotoveh(playerid, params[])
 
 CMD:help(playerid)
 {
-	new str[86];
+	SPD(playerid, 12931, DIALOG_STYLE_LIST, ""GREEN"Midnight State "W"- Bantuan", "Player\nKendaraan\nRumah\nBisnis", "Pilih", "Tutup");
+	return 1;
+}
+
+stock HelpDialog(playerid, dialogid, response, listitem)
+{
+	if(dialogid == 12932)
+	{
+		if(response) SPD(playerid, 12931, DIALOG_STYLE_LIST, ""GREEN"Midnight State "W"- Bantuan", "Player\nKendaraan\nRumah\nBisnis", "Pilih", "Tutup");
+		return 1;
+	}
+	if(dialogid != 12931) return 0;
+	if(!response) return 1;
+
+	new str[96];
 	String = "";
-	format(str, 86, "{ffff00}Player Commands:\n");
-	strcat(String, str);
-	format(str, 86, ""GREEN"/rules\t"W"untuk melihat rules\n");
-	strcat(String, str);
-	format(str, 86, ""GREEN"/report\t"W"untuk melaporkan kepada admin\n");
-	strcat(String, str);
-	format(str, 86, ""GREEN"/ask\t"W"untuk bertanya kepada admin\n");
-	strcat(String, str);
-	format(str, 86, ""GREEN"/b\t"W"untuk chat ooc\n");
-	strcat(String, str);
-	format(str, 86, ""GREEN"/oc\t"W"untuk chat global ooc\n");
-	strcat(String, str);
-	format(str, 86, ""GREEN"/settings\t"W"untuk pengaturan log server\n");
-	strcat(String, str);
-	format(str, 86, ""GREEN"/stats\t"W"untuk melihat statistik karakter\n");
-	strcat(String, str);
-	format(str, 86, ""GREEN"/savestats\t"W"untuk menyimpan statistik karakter ke database\n");
-	strcat(String, str);
-	format(str, 86, ""GREEN"/hbemode\t"W"untuk mengubah tampilan hbe player\n");
-	strcat(String, str);
-	format(str, 86, ""GREEN"/takedrop\t"W"untuk mengambil item yang terbuang\n");
-	strcat(String, str);
-	format(str, 86, ""GREEN"/bukunikah\t"W"untuk menunjukan buku nikah\n");
-	strcat(String, str);
-	format(str, 86, ""GREEN"/dropgun\t"W"untuk menaruh senjata\n");
-	strcat(String, str);
-	format(str, 86, ""GREEN"/pickupgun\t"W"untuk mengambil senjata\n");
-	strcat(String, str);
-	format(str, 86, ""GREEN"/drag\t"W"untuk menggendong seseorang\n");
-	strcat(String, str);
-	format(str, 86, ""GREEN"/undrag\t"W"untuk berhenti menggendong\n");
-	strcat(String, str);
-	format(str, 86, ""GREEN"/fmembers\t"W"untuk melihat jumlah fraksi online\n");
-	strcat(String, str);
-	format(str, 86, ""GREEN"/radio\t"W"untuk set frequency radio\n");
-	strcat(String, str);
-	format(str, 86, ""GREEN"/animhelp\t"W"untuk melihat cmd anim\n");
-	strcat(String, str);
-	format(str, 86, ""GREEN"/time\t"W"untuk melihat jam tangan\n");
-	strcat(String, str);
-    format(str, 86, ""GREEN"/leave\t"W"untuk keluar pekerjaan\n\n");
-	strcat(String, str);
-	
-	format(str, 86, "{ffff00}Vehicle Commands:\n");
-	strcat(String, str);
-	format(str, 86, ""GREEN"/myv\t"W"untuk melihat list kendaraan\n");
-	strcat(String, str);
-	format(str, 86, ""GREEN"/vpass\t"W"untuk menunjukan passport kendaraan\n");
-	strcat(String, str);
-	format(str, 86, ""GREEN"/lock\t"W"untuk buka/kunci kendaraan\n");
-	strcat(String, str);
-	format(str, 86, ""GREEN"/fillcar\t"W"untuk isi bahan bakar dengan tabung\n");
-	strcat(String, str);
-	format(str, 86, ""GREEN"/sellcar\t"W"untuk menjual kendaraan\n");
-	strcat(String, str);
-	format(str, 86, ""GREEN"/hood\t"W"untuk membuka kap mobil\n");
-	strcat(String, str);
-	format(str, 86, ""GREEN"/trunk\t"W"untuk membuka bagasi mobil\n");
-	strcat(String, str);
-	format(str, 86, ""GREEN"/lights\t"W"untuk on/off lampu kendaraan\n");
-	strcat(String, str);
-	format(str, 86, ""GREEN"/eject\t"W"untuk mengeluarkan player dari kendaraan\n\n");
-	strcat(String, str);
-	format(str, 86, ""GREEN"/tow\t"W"untuk menderek kendaraan\n\n");
-	strcat(String, str);
-	format(str, 86, ""GREEN"/untow\t"W"untuk berhenti menderek kendaraan\n\n");
-	strcat(String, str);
-	
-	format(str, 86, "{ffff00}House Commands:\n");
-	strcat(String, str);
-	format(str, 86, ""GREEN"/home\t"W"untuk melihat menu rumah\n");
-	strcat(String, str);
-	format(str, 86, ""GREEN"/sellhouse\t"W"untuk menjual rumah\n");
-	strcat(String, str);
-	format(str, 86, ""GREEN"/makestore\t"W"untuk memasang kabinet\n");
-	strcat(String, str);
-	format(str, 86, ""GREEN"/makecure\t"W"untuk memasang kotak p3k\n\n");
-	strcat(String, str);
-	
-	format(str, 86, "{ffff00}Busines Commands:\n");
-	strcat(String, str);
-	format(str, 86, ""GREEN"/business\t"W"untuk menu bisnis\n");
-	strcat(String, str);
-	format(str, 86, ""GREEN"/buybiz\t"W"untuk membeli bisnis\n");
-	strcat(String, str);
-	format(str, 86, ""GREEN"/sellbiz\t"W"untuk menjual bisnis\n");
-	strcat(String, str);
-	format(str, 86, ""GREEN"/buyfuelst\t"W"untuk membeli spbu\n");
-	strcat(String, str);
-	format(str, 86, ""GREEN"/sellfuelst\t"W"untuk menjual spbu\n");
-	strcat(String, str);
-	format(str, 86, ""GREEN"/fuelst\t"W"untuk menu bisnis spbu");
-	strcat(String, str);
-	format(format_string, 40, ""GREEN"Midnight State "W"- Player Help");
-	SPD(playerid, 0, DIALOG_STYLE_MSGBOX, format_string, String, "Tutup", "");
+	switch(listitem)
+	{
+		case 0:
+		{
+			format(str, sizeof(str), ""GREEN"/rules\t"W"untuk melihat rules\n");
+			strcat(String, str);
+			format(str, sizeof(str), ""GREEN"/report\t"W"untuk melaporkan kepada admin\n");
+			strcat(String, str);
+			format(str, sizeof(str), ""GREEN"/ask\t"W"untuk bertanya kepada admin\n");
+			strcat(String, str);
+			format(str, sizeof(str), ""GREEN"/b\t"W"untuk chat ooc\n");
+			strcat(String, str);
+			format(str, sizeof(str), ""GREEN"/oc\t"W"untuk chat global ooc\n");
+			strcat(String, str);
+			format(str, sizeof(str), ""GREEN"/settings\t"W"untuk pengaturan log server\n");
+			strcat(String, str);
+			format(str, sizeof(str), ""GREEN"/stats\t"W"untuk melihat statistik karakter\n");
+			strcat(String, str);
+			format(str, sizeof(str), ""GREEN"/savestats\t"W"untuk menyimpan statistik karakter ke database\n");
+			strcat(String, str);
+			format(str, sizeof(str), ""GREEN"/hbemode\t"W"untuk mengubah tampilan hbe player\n");
+			strcat(String, str);
+			format(str, sizeof(str), ""GREEN"/takedrop\t"W"untuk mengambil item yang terbuang\n");
+			strcat(String, str);
+			format(str, sizeof(str), ""GREEN"/bukunikah\t"W"untuk menunjukan buku nikah\n");
+			strcat(String, str);
+			format(str, sizeof(str), ""GREEN"/dropgun\t"W"untuk menaruh senjata\n");
+			strcat(String, str);
+			format(str, sizeof(str), ""GREEN"/pickupgun\t"W"untuk mengambil senjata\n");
+			strcat(String, str);
+			format(str, sizeof(str), ""GREEN"/drag\t"W"untuk menggendong seseorang\n");
+			strcat(String, str);
+			format(str, sizeof(str), ""GREEN"/undrag\t"W"untuk berhenti menggendong\n");
+			strcat(String, str);
+			format(str, sizeof(str), ""GREEN"/fmembers\t"W"untuk melihat jumlah fraksi online\n");
+			strcat(String, str);
+			format(str, sizeof(str), ""GREEN"/radio\t"W"untuk set frequency radio\n");
+			strcat(String, str);
+			format(str, sizeof(str), ""GREEN"/animhelp\t"W"untuk melihat cmd anim\n");
+			strcat(String, str);
+			format(str, sizeof(str), ""GREEN"/time\t"W"untuk melihat jam tangan\n");
+			strcat(String, str);
+			format(str, sizeof(str), ""GREEN"/leave\t"W"untuk keluar pekerjaan\n");
+			strcat(String, str);
+		}
+		case 1:
+		{
+			format(str, sizeof(str), ""GREEN"/myv\t"W"untuk melihat list kendaraan\n");
+			strcat(String, str);
+			format(str, sizeof(str), ""GREEN"/vpass\t"W"untuk menunjukan passport kendaraan\n");
+			strcat(String, str);
+			format(str, sizeof(str), ""GREEN"/lock\t"W"untuk buka/kunci kendaraan\n");
+			strcat(String, str);
+			format(str, sizeof(str), ""GREEN"/fillcar\t"W"untuk isi bahan bakar dengan tabung\n");
+			strcat(String, str);
+			format(str, sizeof(str), ""GREEN"/sellcar\t"W"untuk menjual kendaraan\n");
+			strcat(String, str);
+			format(str, sizeof(str), ""GREEN"/hood\t"W"untuk membuka kap mobil\n");
+			strcat(String, str);
+			format(str, sizeof(str), ""GREEN"/trunk\t"W"untuk membuka bagasi mobil\n");
+			strcat(String, str);
+			format(str, sizeof(str), ""GREEN"/lights\t"W"untuk on/off lampu kendaraan\n");
+			strcat(String, str);
+			format(str, sizeof(str), ""GREEN"/eject\t"W"untuk mengeluarkan player dari kendaraan\n");
+			strcat(String, str);
+			format(str, sizeof(str), ""GREEN"/tow\t"W"untuk menderek kendaraan\n");
+			strcat(String, str);
+			format(str, sizeof(str), ""GREEN"/untow\t"W"untuk berhenti menderek kendaraan\n");
+			strcat(String, str);
+		}
+		case 2:
+		{
+			format(str, sizeof(str), ""GREEN"/home\t"W"untuk melihat menu rumah\n");
+			strcat(String, str);
+			format(str, sizeof(str), ""GREEN"/sellhouse\t"W"untuk menjual rumah\n");
+			strcat(String, str);
+			format(str, sizeof(str), ""GREEN"/makestore\t"W"untuk memasang kabinet\n");
+			strcat(String, str);
+			format(str, sizeof(str), ""GREEN"/makecure\t"W"untuk memasang kotak p3k\n");
+			strcat(String, str);
+		}
+		case 3:
+		{
+			format(str, sizeof(str), ""GREEN"/business\t"W"untuk menu bisnis\n");
+			strcat(String, str);
+			format(str, sizeof(str), ""GREEN"/buybiz\t"W"untuk membeli bisnis\n");
+			strcat(String, str);
+			format(str, sizeof(str), ""GREEN"/sellbiz\t"W"untuk menjual bisnis\n");
+			strcat(String, str);
+			format(str, sizeof(str), ""GREEN"/buyfuelst\t"W"untuk membeli spbu\n");
+			strcat(String, str);
+			format(str, sizeof(str), ""GREEN"/sellfuelst\t"W"untuk menjual spbu\n");
+			strcat(String, str);
+			format(str, sizeof(str), ""GREEN"/fuelst\t"W"untuk menu bisnis spbu\n");
+			strcat(String, str);
+			format(str, sizeof(str), ""GREEN"/beli\t"W"untuk membeli di toko buatan owner\n");
+			strcat(String, str);
+		}
+		default: return 1;
+	}
+	SPD(playerid, 12932, DIALOG_STYLE_MSGBOX, ""GREEN"Midnight State "W"- Bantuan", String, "Kembali", "Tutup");
 	return 1;
 }
 
@@ -32340,6 +32361,7 @@ public OnPlayerCommandPerformed(playerid, cmd[], params[], result, flags)
 
 public OnPlayerConnect(playerid)
 {
+    ResetOwnerShopState(playerid);
 	foreach(new i : Player)
     {
         if(PlayerInfo[i][pTogLog] == 1)
@@ -37100,6 +37122,7 @@ public OnVehicleStreamOut(vehicleid, forplayerid)
 public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
 {
 if(OwnerPanel_OnDialogResponse(playerid, dialogid, response, listitem, inputtext)) return 1;
+    if(HelpDialog(playerid, dialogid, response, listitem)) return 1;
     if(UcpDialog(playerid, dialogid, response, listitem, inputtext)) return 1;
     if(dialogid == DIALOG_IDCOMPONENT)
     {
@@ -59276,8 +59299,8 @@ enum E_OWNER_SHOP {
 new gOwnerShops[MAX_OWNER_SHOPS][E_OWNER_SHOP];
 new gOwnerShopCount = 0;
 new gPlayerInShop[MAX_PLAYERS] = {-1, ...};
-new gShopCooldown[MAX_PLAYERS];
 new gOwnerTimerStarted = 0;
+new bool:gShopLatch[MAX_PLAYERS]; // true = harus menjauh dari panah dulu
 
 // Daftar 24 Skin/Baju Populer RP untuk Preview 3D
 new const gShopSkins[] = {
@@ -59292,37 +59315,49 @@ new bool:gInSkinPreview[MAX_PLAYERS];
 forward OwnerShopAutoCheck();
 public OwnerShopAutoCheck()
 {
-    new now = gettime();
     for(new playerid = 0; playerid < MAX_PLAYERS; playerid++)
     {
         if(!IsPlayerConnected(playerid)) continue;
-        if(now < gShopCooldown[playerid]) continue;
 
         new inShop = gPlayerInShop[playerid];
+        // mati / diteleport dari dalam toko: reset status
+        if(inShop != -1 && GetPlayerVirtualWorld(playerid) != 100 + inShop)
+        {
+            gPlayerInShop[playerid] = inShop = -1;
+        }
+
+        new door = -1;
         if(inShop == -1)
         {
-            // Cek pintu luar (AUTO MASUK)
-            for(new i = 0; i < gOwnerShopCount; i++)
+            if(GetPlayerInterior(playerid) == 0 && GetPlayerVirtualWorld(playerid) == 0)
             {
-                if(!gOwnerShops[i][sUsed]) continue;
-                if(gOwnerShops[i][sType] == 4) continue; // Dealer outdoor
-                if(IsPlayerInRangeOfPoint(playerid, 1.5, gOwnerShops[i][sX], gOwnerShops[i][sY], gOwnerShops[i][sZ]))
+                for(new i = 0; i < gOwnerShopCount; i++)
                 {
-                    EnterOwnerShop(playerid, i);
-                    break;
+                    if(!gOwnerShops[i][sUsed] || gOwnerShops[i][sType] == 4) continue; // Dealer outdoor
+                    if(IsPlayerInRangeOfPoint(playerid, 1.5, gOwnerShops[i][sX], gOwnerShops[i][sY], gOwnerShops[i][sZ]))
+                    {
+                        door = i;
+                        break;
+                    }
                 }
             }
         }
         else
         {
-            // Cek pintu dalam (AUTO KELUAR)
             switch(gOwnerShops[inShop][sType])
             {
-                case 0: if(IsPlayerInRangeOfPoint(playerid, 1.5, 493.39, -24.72, 1000.67)) ExitOwnerShop(playerid);
-                case 1: if(IsPlayerInRangeOfPoint(playerid, 1.5, 363.01, -76.56, 1001.50)) ExitOwnerShop(playerid);
-                case 2: if(IsPlayerInRangeOfPoint(playerid, 1.5, 161.39, -98.76, 1001.80)) ExitOwnerShop(playerid);
-                case 3: if(IsPlayerInRangeOfPoint(playerid, 1.5, -25.88, -189.86, 1003.54)) ExitOwnerShop(playerid);
+                case 0: if(IsPlayerInRangeOfPoint(playerid, 1.5, 493.39, -24.72, 1000.67)) door = inShop;
+                case 1: if(IsPlayerInRangeOfPoint(playerid, 1.5, 363.01, -76.56, 1001.50)) door = inShop;
+                case 2: if(IsPlayerInRangeOfPoint(playerid, 1.5, 161.39, -98.76, 1001.80)) door = inShop;
+                case 3: if(IsPlayerInRangeOfPoint(playerid, 1.5, -25.88, -189.86, 1003.54)) door = inShop;
             }
+        }
+
+        if(door == -1) gShopLatch[playerid] = false;
+        else if(!gShopLatch[playerid])
+        {
+            if(inShop == -1) EnterOwnerShop(playerid, door);
+            else ExitOwnerShop(playerid);
         }
     }
     return 1;
@@ -59355,19 +59390,116 @@ stock SaveOwnerObjectsSilent()
     return 1;
 }
 
+stock CreateOwnerShop(type, Float:x, Float:y, Float:z)
+{
+    if(gOwnerShopCount >= MAX_OWNER_SHOPS || type < 0 || type > 4) return 0;
+    new label[160], typeName[32], id = gOwnerShopCount, vw = 100 + id;
+        switch(type)
+        {
+            case 0: format(typeName, sizeof(typeName), "Club / Bar");
+            case 1: format(typeName, sizeof(typeName), "Resto / Makanan");
+            case 2: format(typeName, sizeof(typeName), "Toko Baju / Clothes");
+            case 3: format(typeName, sizeof(typeName), "Toko 24/7");
+            case 4: format(typeName, sizeof(typeName), "Dealer Kendaraan");
+        }
+        gOwnerShops[id][sUsed] = true;
+        gOwnerShops[id][sType] = type;
+        gOwnerShops[id][sX] = x;
+        gOwnerShops[id][sY] = y;
+        gOwnerShops[id][sZ] = z;
+        format(gOwnerShops[id][sName], 32, "%s", typeName);
+
+        format(label, sizeof(label), "[%s]\nOwner: {FF0000}None{FFFFFF}\nJalan ke Panah untuk Masuk", typeName);
+        CreateDynamic3DTextLabel(label, 0xFFFFFFFF, x, y, z + 0.5, 20.0);
+        gOwnerShops[id][sPickupIn] = CreateDynamicPickup(1318, 1, x, y, z);
+
+        switch(type)
+        {
+            case 0: gOwnerShops[id][sPickupOut] = CreateDynamicPickup(1318, 1, 493.39, -24.72, 1000.67, vw, 17);
+            case 1: {
+                gOwnerShops[id][sPickupOut] = CreateDynamicPickup(1318, 1, 363.01, -76.56, 1001.50, vw, 10);
+                gOwnerShops[id][sPickupBuy] = CreateDynamicPickup(1239, 1, 376.50, -67.40, 1001.50, vw, 10);
+                CreateDynamic3DTextLabel("[KASIR RESTO]\n/beli untuk membeli makanan", 0xFFFFFFFF, 376.50, -67.40, 1002.10, 15.0, INVALID_PLAYER_ID, INVALID_VEHICLE_ID, 0, vw, 10);
+            }
+            case 2: {
+                gOwnerShops[id][sPickupOut] = CreateDynamicPickup(1318, 1, 161.39, -98.76, 1001.80, vw, 18);
+                gOwnerShops[id][sPickupBuy] = CreateDynamicPickup(1239, 1, 161.39, -83.80, 1001.80, vw, 18);
+                CreateDynamic3DTextLabel("[TOKO BAJU]\n/beli untuk Preview 3D 24 Baju", 0xFFFFFFFF, 161.39, -83.80, 1002.40, 15.0, INVALID_PLAYER_ID, INVALID_VEHICLE_ID, 0, vw, 18);
+            }
+            case 3: {
+                gOwnerShops[id][sPickupOut] = CreateDynamicPickup(1318, 1, -25.88, -189.86, 1003.54, vw, 17);
+                gOwnerShops[id][sPickupBuy] = CreateDynamicPickup(1239, 1, -23.00, -180.50, 1003.54, vw, 17);
+                CreateDynamic3DTextLabel("[TOKO 24/7]\n/beli untuk membeli barang", 0xFFFFFFFF, -23.00, -180.50, 1004.14, 15.0, INVALID_PLAYER_ID, INVALID_VEHICLE_ID, 0, vw, 17);
+            }
+        }
+    gOwnerShopCount++;
+    StartOwnerShopTimer();
+    return 1;
+}
+
+stock SaveOwnerShops()
+{
+    new File:f = fopen("owner_shops.cfg", io_write);
+    if(!f) return 0;
+    new line[96];
+    for(new i = 0; i < gOwnerShopCount; i++)
+    {
+        format(line, sizeof(line), "%d %.4f %.4f %.4f\r\n", gOwnerShops[i][sType], gOwnerShops[i][sX], gOwnerShops[i][sY], gOwnerShops[i][sZ]);
+        fwrite(f, line);
+    }
+    fclose(f);
+    return 1;
+}
+
+stock LoadOwnerData()
+{
+    new line[160], Float:x, Float:y, Float:z, Float:rx, Float:ry, Float:rz, num;
+    new File:f = fopen("owner_shops.cfg", io_read);
+    if(f)
+    {
+        while(fread(f, line))
+        {
+            if(!sscanf(line, "dfff", num, x, y, z)) CreateOwnerShop(num, x, y, z);
+        }
+        fclose(f);
+    }
+    f = fopen("owner_objects.cfg", io_read);
+    if(f)
+    {
+        while(gOwnerObjCount < MAX_OWNER_OBJS && fread(f, line))
+        {
+            if(sscanf(line, "dffffff", num, x, y, z, rx, ry, rz)) continue;
+            new i = gOwnerObjCount++;
+            gOwnerObjs[i][oModel] = num;
+            gOwnerObjs[i][oX] = x; gOwnerObjs[i][oY] = y; gOwnerObjs[i][oZ] = z;
+            gOwnerObjs[i][oRX] = rx; gOwnerObjs[i][oRY] = ry; gOwnerObjs[i][oRZ] = rz;
+            gOwnerObjs[i][oObjID] = CreateDynamicObject(num, x, y, z, rx, ry, rz);
+        }
+        fclose(f);
+    }
+    return 1;
+}
+
+stock ResetOwnerShopState(playerid)
+{
+    gPlayerInShop[playerid] = -1;
+    gShopLatch[playerid] = false;
+    gInSkinPreview[playerid] = false;
+    gOwnerLastObj[playerid] = INVALID_OBJECT_ID;
+}
+
 stock EnterOwnerShop(playerid, id)
 {
     gPlayerInShop[playerid] = id;
-    gShopCooldown[playerid] = gettime() + 3;
+    gShopLatch[playerid] = true;
     switch(gOwnerShops[id][sType])
     {
-        case 0: { SetPlayerInterior(playerid, 17); SetPlayerPos(playerid, 493.39, -22.72, 1000.67); } // Club
-        case 1: { SetPlayerInterior(playerid, 10); SetPlayerPos(playerid, 363.01, -74.56, 1001.50); } // Makanan
-        case 2: { SetPlayerInterior(playerid, 18); SetPlayerPos(playerid, 161.39, -96.76, 1001.80); } // Baju/Zip
-        case 3: { SetPlayerInterior(playerid, 17); SetPlayerPos(playerid, -25.88, -187.86, 1003.54); } // 24/7
+        case 0: { SetPPos(playerid, 493.39, -22.72, 1000.67, 0.0, 17, 100 + id, true); } // Club
+        case 1: { SetPPos(playerid, 363.01, -74.56, 1001.50, 0.0, 10, 100 + id, true); } // Makanan
+        case 2: { SetPPos(playerid, 161.39, -96.76, 1001.80, 0.0, 18, 100 + id, true); } // Baju/Zip
+        case 3: { SetPPos(playerid, -25.88, -187.86, 1003.54, 0.0, 17, 100 + id, true); } // 24/7
         case 4: { SendClientMessage(playerid, 0x00FF88FF, "[DEALER] Ini adalah Dealer Kendaraan (outdoor)."); gPlayerInShop[playerid] = -1; return 1; }
     }
-    SetPlayerVirtualWorld(playerid, 100 + id);
     SendClientMessage(playerid, 0x00FF88FF, "[TOKO] Kamu masuk! Jalan ke panah putih untuk auto keluar, /beli di kasir.");
     return 1;
 }
@@ -59376,10 +59508,8 @@ stock ExitOwnerShop(playerid)
 {
     new id = gPlayerInShop[playerid];
     if(id == -1) return 0;
-    gShopCooldown[playerid] = gettime() + 3;
-    SetPlayerInterior(playerid, 0);
-    SetPlayerVirtualWorld(playerid, 0);
-    SetPlayerPos(playerid, gOwnerShops[id][sX], gOwnerShops[id][sY], gOwnerShops[id][sZ] + 0.5);
+    gShopLatch[playerid] = true;
+    SetPPos(playerid, gOwnerShops[id][sX], gOwnerShops[id][sY], gOwnerShops[id][sZ] + 0.5, 0.0, 0, 0, false);
     gPlayerInShop[playerid] = -1;
     SendClientMessage(playerid, 0x00FF88FF, "[TOKO] Kamu keluar dari toko.");
     return 1;
@@ -59427,6 +59557,7 @@ stock CloseSkinPreview(playerid, bool:revert)
 
 CMD:ownerpanel(playerid, params[])
 {
+    if(admin_level[playerid] < 7 || !admin_logged[playerid]) return 1;
     StartOwnerShopTimer();
     ShowPlayerDialog(playerid, 9901, DIALOG_STYLE_LIST,
         "{00FF88}Owner Panel - Dakkiii RP (Final)",
@@ -59501,6 +59632,7 @@ public OnPlayerEditDynamicObject(playerid, objectid, response, Float:x, Float:y,
 
 stock OwnerPanel_OnDialogResponse(playerid, dialogid, response, listitem, const inputtext[])
 {
+    if(dialogid >= 9901 && dialogid <= 9905 && (admin_level[playerid] < 7 || !admin_logged[playerid])) return 1;
     if(dialogid == 9901)
     {
         if(!response) return 1;
@@ -59524,6 +59656,11 @@ stock OwnerPanel_OnDialogResponse(playerid, dialogid, response, listitem, const 
                 if(gOwnerLastObj[playerid] != INVALID_OBJECT_ID && IsValidDynamicObject(gOwnerLastObj[playerid]))
                 {
                     DestroyDynamicObject(gOwnerLastObj[playerid]);
+                    for(new i = 0; i < gOwnerObjCount; i++)
+                    {
+                        if(gOwnerObjs[i][oObjID] == gOwnerLastObj[playerid]) gOwnerObjs[i][oModel] = 0;
+                    }
+                    SaveOwnerObjectsSilent();
                     gOwnerLastObj[playerid] = INVALID_OBJECT_ID;
                 }
             }
@@ -59579,48 +59716,12 @@ stock OwnerPanel_OnDialogResponse(playerid, dialogid, response, listitem, const 
     {
         if(!response) return 1;
         if(gOwnerShopCount >= MAX_OWNER_SHOPS) return SendClientMessage(playerid, 0xFF5555FF, "[TOKO] Batas maksimal toko tercapai!");
-        StartOwnerShopTimer();
-        new Float:x, Float:y, Float:z, label[160], typeName[32], id = gOwnerShopCount, vw = 100 + id;
+        new Float:x, Float:y, Float:z;
+        if(GetPlayerInterior(playerid) != 0 || GetPlayerVirtualWorld(playerid) != 0)
+            return SendClientMessage(playerid, 0xFF5555FF, "[TOKO] Buat toko di luar ruangan.");
         GetPlayerPos(playerid, x, y, z);
-        switch(listitem)
-        {
-            case 0: format(typeName, sizeof(typeName), "Club / Bar");
-            case 1: format(typeName, sizeof(typeName), "Resto / Makanan");
-            case 2: format(typeName, sizeof(typeName), "Toko Baju / Clothes");
-            case 3: format(typeName, sizeof(typeName), "Toko 24/7");
-            case 4: format(typeName, sizeof(typeName), "Dealer Kendaraan");
-        }
-        gOwnerShops[id][sUsed] = true;
-        gOwnerShops[id][sType] = listitem;
-        gOwnerShops[id][sX] = x;
-        gOwnerShops[id][sY] = y;
-        gOwnerShops[id][sZ] = z;
-        format(gOwnerShops[id][sName], 32, "%s", typeName);
-
-        format(label, sizeof(label), "[%s]\nOwner: {FF0000}None{FFFFFF}\nJalan ke Panah untuk Masuk", typeName);
-        CreateDynamic3DTextLabel(label, 0xFFFFFFFF, x, y, z + 0.5, 20.0);
-        gOwnerShops[id][sPickupIn] = CreateDynamicPickup(1318, 1, x, y, z);
-
-        switch(listitem)
-        {
-            case 0: gOwnerShops[id][sPickupOut] = CreateDynamicPickup(1318, 1, 493.39, -24.72, 1000.67, vw, 17);
-            case 1: {
-                gOwnerShops[id][sPickupOut] = CreateDynamicPickup(1318, 1, 363.01, -76.56, 1001.50, vw, 10);
-                gOwnerShops[id][sPickupBuy] = CreateDynamicPickup(1239, 1, 376.50, -67.40, 1001.50, vw, 10);
-                CreateDynamic3DTextLabel("[KASIR RESTO]\n/beli untuk membeli makanan", 0xFFFFFFFF, 376.50, -67.40, 1002.10, 15.0, INVALID_PLAYER_ID, INVALID_VEHICLE_ID, 0, vw, 10);
-            }
-            case 2: {
-                gOwnerShops[id][sPickupOut] = CreateDynamicPickup(1318, 1, 161.39, -98.76, 1001.80, vw, 18);
-                gOwnerShops[id][sPickupBuy] = CreateDynamicPickup(1239, 1, 161.39, -83.80, 1001.80, vw, 18);
-                CreateDynamic3DTextLabel("[TOKO BAJU]\n/beli untuk Preview 3D 24 Baju", 0xFFFFFFFF, 161.39, -83.80, 1002.40, 15.0, INVALID_PLAYER_ID, INVALID_VEHICLE_ID, 0, vw, 18);
-            }
-            case 3: {
-                gOwnerShops[id][sPickupOut] = CreateDynamicPickup(1318, 1, -25.88, -189.86, 1003.54, vw, 17);
-                gOwnerShops[id][sPickupBuy] = CreateDynamicPickup(1239, 1, -23.00, -180.50, 1003.54, vw, 17);
-                CreateDynamic3DTextLabel("[TOKO 24/7]\n/beli untuk membeli barang", 0xFFFFFFFF, -23.00, -180.50, 1004.14, 15.0, INVALID_PLAYER_ID, INVALID_VEHICLE_ID, 0, vw, 17);
-            }
-        }
-        gOwnerShopCount++;
+        CreateOwnerShop(listitem, x, y, z);
+        SaveOwnerShops();
         SendClientMessage(playerid, 0x00FF88FF, "[TOKO] Toko aktif! Jalan ke panah putih untuk AUTO masuk/keluar.");
         return 1;
     }
