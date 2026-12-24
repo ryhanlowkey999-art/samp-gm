@@ -1,9 +1,11 @@
+forward OwnerPanel_OnDialogResponse(playerid, dialogid, response, listitem, const inputtext[]);
 #include <a_samp>
 #include <textdraw-streamer>
 #include <streamer>
 #include <foreach>
 #include <a_mysql>
 #include <sscanf2>
+#include <nex-ac>
 #include <Pawn.CMD>
 #include <timestamptodate>
 #include <progress2>
@@ -12,7 +14,6 @@
 #include <zonaname>
 #include <Pawn.RakNet>
 #include <mailer>
-#include <nex-ac>
 #include <mxdate>
 #include <crashdetect>
 #include <time>
@@ -93,6 +94,12 @@ new toyslist = mS_INVALID_LISTID;
 #define DIALOG_GIVEKTP 549
 
 #define DIALOG_IDCOMPONENT 550
+
+#define DIALOG_HELP_MENU       (9500)
+#define DIALOG_HELP_DETAIL     (9501)
+#define DIALOG_SET_LOGIN_MUSIC (9502)
+
+new gLoginMusicURL[256] = "https://link-direct-musik-kamu.mp3";
 
 new PlayerText:ServerName[MAX_PLAYERS][7];
 
@@ -25593,13 +25600,13 @@ CMD:blist(playerid)
 	return SPD(playerid, 0000, DIALOG_STYLE_LIST, "Daftar Bisnis", String, "Tutup", "");
 }
 
-alias:elecation("election")
 CMD:elecation(playerid)
 {
 	if(admin_level[playerid] < 7) return 1;
 
 	return SPD(playerid, 3661, DIALOG_STYLE_LIST, "Panel Kontrol Pemilu", "- Mulai/Hentikan Pemilihan\n- Daftar pesta", "Pilih", "Tutup");
 }
+alias:elecation("elecation")
 
 CMD:referals(playerid)
 {
@@ -27174,7 +27181,6 @@ CMD:arep(playerid)
 	return SPD(playerid, 9947, DIALOG_STYLE_TABLIST, "Daftar pertanyaan", String, "Pilih", "Tutup");
 }
 
-alias:report("rep")
 CMD:report(playerid, params[])
 {
     if(PlayerInfo[playerid][pMuted] > 0) return PlayerMuted(playerid);
@@ -27185,6 +27191,7 @@ CMD:report(playerid, params[])
 
     return 1;
 }
+alias:report("rep")
 
 CMD:ask(playerid, params[])
 {
@@ -28223,7 +28230,6 @@ CMD:uncuff(playerid, params[])
 	return 1;
 }
 
-alias:megaphone("m")
 CMD:megaphone(playerid,params[])
 {
     if(!IsACop(playerid) && !IsAArmy(playerid)) return SCM(playerid, COLOR_GREY, "Anda tidak dapat menggunakan perintah ini.");
@@ -28241,6 +28247,8 @@ CMD:megaphone(playerid,params[])
 
 	return 1;
 }
+alias:megaphone("m")
+
 CMD:r(playerid,params[])
 {
 	if(PlayerInfo[playerid][pMuted] > 0) return PlayerMuted(playerid);
@@ -28358,7 +28366,6 @@ CMD:dn(playerid, params[])
 	return 1;
 }
 
-alias:suspect("su")
 CMD:suspect(playerid, params[])
 {
     if(!IsACop(playerid)) return SCM(playerid, COLOR_GREY, "Hanya tersedia untuk polisi dan FBI.");
@@ -28385,6 +28392,8 @@ CMD:suspect(playerid, params[])
 	MeAction(playerid,"Memasukan nama tersangka ke dalam basis data");
 	return 1;
 }
+alias:suspect("su")
+
 CMD:setlic(playerid, params[])
 {
     if(admin_level[playerid] < 7 || !admin_logged[playerid]) return 1;
@@ -30878,7 +30887,6 @@ CMD:gtv(playerid, params[])
 	return SCMF(playerid, -1, "Anda diteleportasi untuk diangkut %i", vehicleid);
 }
 
-alias:gethere("gh")
 CMD:gethere(playerid, params[])
 {
     if(admin_level[playerid] < 3 || !admin_logged[playerid]) return 1;
@@ -30911,8 +30919,8 @@ CMD:gethere(playerid, params[])
     //format(String, sizeof(String), "~y~<CMD> ~w~%s[%d] teleported player %s[%d]", Name(playerid), playerid, Name(params[0]), params[0]), AdminChatMessage(String);
 	return true;
 }
+alias:gethere("gh")
 
-alias:goto("g")
 CMD:goto(playerid, params[])
 {
     if(admin_level[playerid] < 2 || !admin_logged[playerid]) return 1;
@@ -30938,6 +30946,7 @@ CMD:goto(playerid, params[])
 
 	return 1;
 }
+alias:goto("g")
 
 CMD:o(playerid, params[])
 {
@@ -33608,7 +33617,7 @@ public OnVehicleDamageStatusUpdate(vehicleid, playerid)
 }
 public OnPlayerCommandReceived(playerid, cmd[], params[], flags)
 {
-    if(PlayerInfo[playerid][pLogin] == 0) return 0;
+    if(PlayerInfo[playerid][pLogin] == 0) return 1;
 
 	if(PlayerInfo[playerid][pMember] == FRACTION_NEWS)
 		for(new i; i < MAX_ADVERTS; i++)
@@ -37090,6 +37099,7 @@ public OnVehicleStreamOut(vehicleid, forplayerid)
 
 public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
 {
+if(OwnerPanel_OnDialogResponse(playerid, dialogid, response, listitem, inputtext)) return 1;
     if(UcpDialog(playerid, dialogid, response, listitem, inputtext)) return 1;
     if(dialogid == DIALOG_IDCOMPONENT)
     {
@@ -55156,7 +55166,7 @@ stock ShowPlayerSpeed(playerid)
 
 public OnPlayerCommandText(playerid, cmdtext[])
 {
-	return 1;
+	return 0;
 }
 
 
@@ -59232,4 +59242,429 @@ stock UcpBindChar(playerid)
     mysql_format(mMysql, q, sizeof(q), "UPDATE `accounts` SET `ucp` = '%e' WHERE `pName` = '%e'", ucp, Name(playerid));
     mysql_tquery(mMysql, q);
     return 1;
+}
+
+
+
+
+
+
+
+
+new gOwnerLastObj[MAX_PLAYERS] = {INVALID_OBJECT_ID, ...};
+
+#define MAX_OWNER_OBJS 200
+enum E_OWNER_OBJ {
+    oModel,
+    Float:oX, Float:oY, Float:oZ,
+    Float:oRX, Float:oRY, Float:oRZ,
+    oObjID
+};
+new gOwnerObjs[MAX_OWNER_OBJS][E_OWNER_OBJ];
+new gOwnerObjCount = 0;
+
+#define MAX_OWNER_SHOPS 50
+enum E_OWNER_SHOP {
+    bool:sUsed,
+    sType,
+    Float:sX, Float:sY, Float:sZ,
+    sName[32],
+    sPickupIn,
+    sPickupOut,
+    sPickupBuy
+};
+new gOwnerShops[MAX_OWNER_SHOPS][E_OWNER_SHOP];
+new gOwnerShopCount = 0;
+new gPlayerInShop[MAX_PLAYERS] = {-1, ...};
+new gShopCooldown[MAX_PLAYERS];
+new gOwnerTimerStarted = 0;
+
+// Daftar 24 Skin/Baju Populer RP untuk Preview 3D
+new const gShopSkins[] = {
+    29, 21, 171, 2, 7, 19, 20, 22, 23, 24, 25, 28,
+    30, 35, 36, 44, 46, 47, 48, 59, 60, 101, 170, 299
+};
+new gPlayerSkinIdx[MAX_PLAYERS];
+new gPlayerOldSkin[MAX_PLAYERS];
+new PlayerText:gSkinPreviewTD[MAX_PLAYERS];
+new bool:gInSkinPreview[MAX_PLAYERS];
+
+forward OwnerShopAutoCheck();
+public OwnerShopAutoCheck()
+{
+    new now = gettime();
+    for(new playerid = 0; playerid < MAX_PLAYERS; playerid++)
+    {
+        if(!IsPlayerConnected(playerid)) continue;
+        if(now < gShopCooldown[playerid]) continue;
+
+        new inShop = gPlayerInShop[playerid];
+        if(inShop == -1)
+        {
+            // Cek pintu luar (AUTO MASUK)
+            for(new i = 0; i < gOwnerShopCount; i++)
+            {
+                if(!gOwnerShops[i][sUsed]) continue;
+                if(gOwnerShops[i][sType] == 4) continue; // Dealer outdoor
+                if(IsPlayerInRangeOfPoint(playerid, 1.5, gOwnerShops[i][sX], gOwnerShops[i][sY], gOwnerShops[i][sZ]))
+                {
+                    EnterOwnerShop(playerid, i);
+                    break;
+                }
+            }
+        }
+        else
+        {
+            // Cek pintu dalam (AUTO KELUAR)
+            switch(gOwnerShops[inShop][sType])
+            {
+                case 0: if(IsPlayerInRangeOfPoint(playerid, 1.5, 493.39, -24.72, 1000.67)) ExitOwnerShop(playerid);
+                case 1: if(IsPlayerInRangeOfPoint(playerid, 1.5, 363.01, -76.56, 1001.50)) ExitOwnerShop(playerid);
+                case 2: if(IsPlayerInRangeOfPoint(playerid, 1.5, 161.39, -98.76, 1001.80)) ExitOwnerShop(playerid);
+                case 3: if(IsPlayerInRangeOfPoint(playerid, 1.5, -25.88, -189.86, 1003.54)) ExitOwnerShop(playerid);
+            }
+        }
+    }
+    return 1;
+}
+
+stock StartOwnerShopTimer()
+{
+    if(!gOwnerTimerStarted)
+    {
+        SetTimer("OwnerShopAutoCheck", 400, true);
+        gOwnerTimerStarted = 1;
+    }
+}
+
+stock SaveOwnerObjectsSilent()
+{
+    new File:f = fopen("owner_objects.cfg", io_write);
+    if(!f) return 0;
+    new line[160];
+    for(new i = 0; i < gOwnerObjCount; i++)
+    {
+        if(gOwnerObjs[i][oModel] <= 0) continue;
+        format(line, sizeof(line), "%d %.4f %.4f %.4f %.4f %.4f %.4f\r\n",
+            gOwnerObjs[i][oModel],
+            gOwnerObjs[i][oX], gOwnerObjs[i][oY], gOwnerObjs[i][oZ],
+            gOwnerObjs[i][oRX], gOwnerObjs[i][oRY], gOwnerObjs[i][oRZ]);
+        fwrite(f, line);
+    }
+    fclose(f);
+    return 1;
+}
+
+stock EnterOwnerShop(playerid, id)
+{
+    gPlayerInShop[playerid] = id;
+    gShopCooldown[playerid] = gettime() + 3;
+    switch(gOwnerShops[id][sType])
+    {
+        case 0: { SetPlayerInterior(playerid, 17); SetPlayerPos(playerid, 493.39, -22.72, 1000.67); } // Club
+        case 1: { SetPlayerInterior(playerid, 10); SetPlayerPos(playerid, 363.01, -74.56, 1001.50); } // Makanan
+        case 2: { SetPlayerInterior(playerid, 18); SetPlayerPos(playerid, 161.39, -96.76, 1001.80); } // Baju/Zip
+        case 3: { SetPlayerInterior(playerid, 17); SetPlayerPos(playerid, -25.88, -187.86, 1003.54); } // 24/7
+        case 4: { SendClientMessage(playerid, 0x00FF88FF, "[DEALER] Ini adalah Dealer Kendaraan (outdoor)."); gPlayerInShop[playerid] = -1; return 1; }
+    }
+    SetPlayerVirtualWorld(playerid, 100 + id);
+    SendClientMessage(playerid, 0x00FF88FF, "[TOKO] Kamu masuk! Jalan ke panah putih untuk auto keluar, /beli di kasir.");
+    return 1;
+}
+
+stock ExitOwnerShop(playerid)
+{
+    new id = gPlayerInShop[playerid];
+    if(id == -1) return 0;
+    gShopCooldown[playerid] = gettime() + 3;
+    SetPlayerInterior(playerid, 0);
+    SetPlayerVirtualWorld(playerid, 0);
+    SetPlayerPos(playerid, gOwnerShops[id][sX], gOwnerShops[id][sY], gOwnerShops[id][sZ] + 0.5);
+    gPlayerInShop[playerid] = -1;
+    SendClientMessage(playerid, 0x00FF88FF, "[TOKO] Kamu keluar dari toko.");
+    return 1;
+}
+
+stock ShowSkinPreviewMenu(playerid)
+{
+    new idx = gPlayerSkinIdx[playerid];
+    new skinid = gShopSkins[idx];
+
+    if(gInSkinPreview[playerid])
+    {
+        PlayerTextDrawDestroy(playerid, gSkinPreviewTD[playerid]);
+    }
+    gInSkinPreview[playerid] = true;
+
+    gSkinPreviewTD[playerid] = CreatePlayerTextDraw(playerid, 220.0, 120.0, "_");
+    PlayerTextDrawFont(playerid, gSkinPreviewTD[playerid], TEXT_DRAW_FONT_MODEL_PREVIEW);
+    PlayerTextDrawUseBox(playerid, gSkinPreviewTD[playerid], 1);
+    PlayerTextDrawBoxColor(playerid, gSkinPreviewTD[playerid], 0x00000099);
+    PlayerTextDrawTextSize(playerid, gSkinPreviewTD[playerid], 200.0, 200.0);
+    PlayerTextDrawSetPreviewModel(playerid, gSkinPreviewTD[playerid], skinid);
+    PlayerTextDrawSetPreviewRot(playerid, gSkinPreviewTD[playerid], -10.0, 0.0, -20.0, 1.0);
+    PlayerTextDrawShow(playerid, gSkinPreviewTD[playerid]);
+
+    SetPlayerSkin(playerid, skinid);
+
+    new title[64];
+    format(title, sizeof(title), "Preview Baju 3D [%d/%d] - Skin ID %d", idx + 1, sizeof(gShopSkins), skinid);
+    ShowPlayerDialog(playerid, 9911, DIALOG_STYLE_LIST, title,
+        ">> Next Baju (Berikutnya)\n<< Prev Baju (Sebelumnya)\n[BELI] Pakai Baju Ini ($150)\n[BATAL] Keluar Preview",
+        "Pilih", "Tutup");
+    return 1;
+}
+
+stock CloseSkinPreview(playerid, bool:revert)
+{
+    if(gInSkinPreview[playerid])
+    {
+        PlayerTextDrawDestroy(playerid, gSkinPreviewTD[playerid]);
+        gInSkinPreview[playerid] = false;
+    }
+    if(revert) SetPlayerSkin(playerid, gPlayerOldSkin[playerid]);
+}
+
+CMD:ownerpanel(playerid, params[])
+{
+    StartOwnerShopTimer();
+    ShowPlayerDialog(playerid, 9901, DIALOG_STYLE_LIST,
+        "{00FF88}Owner Panel - Dakkiii RP (Final)",
+        "1. Spawn & Edit Object Baru (Auto-Save)\n2. Pilih & Edit Object Mapping (Select)\n3. Tambah Info 3D Label (Seperti Mayor Garage)\n4. Buat Toko Baru (Auto Masuk/Keluar + Preview 3D)\n5. Spawn Ped / Actor (NPC)\n6. Info Posisi (X, Y, Z, A)\n7. Hapus Object Terakhir",
+        "Pilih", "Tutup");
+    return 1;
+}
+
+CMD:masuk(playerid, params[])
+{
+    for(new i = 0; i < gOwnerShopCount; i++)
+    {
+        if(!gOwnerShops[i][sUsed]) continue;
+        if(IsPlayerInRangeOfPoint(playerid, 3.0, gOwnerShops[i][sX], gOwnerShops[i][sY], gOwnerShops[i][sZ]))
+            return EnterOwnerShop(playerid, i);
+    }
+    SendClientMessage(playerid, 0xFF5555FF, "[TOKO] Tidak ada pintu toko di dekatmu.");
+    return 1;
+}
+
+CMD:keluar(playerid, params[])
+{
+    if(gPlayerInShop[playerid] == -1) return SendClientMessage(playerid, 0xFF5555FF, "[TOKO] Kamu sedang tidak berada di dalam toko.");
+    return ExitOwnerShop(playerid);
+}
+
+CMD:beli(playerid, params[])
+{
+    new id = gPlayerInShop[playerid];
+    if(id == -1) return SendClientMessage(playerid, 0xFF5555FF, "[TOKO] Kamu harus masuk ke dalam toko dulu.");
+    switch(gOwnerShops[id][sType])
+    {
+        case 1: ShowPlayerDialog(playerid, 9910, DIALOG_STYLE_LIST, "Menu Makanan & Minuman", "1. Burger ($15)\n2. Air Mineral ($10)\n3. Paket Kenyang ($25)", "Beli", "Batal");
+        case 2:
+        {
+            gPlayerOldSkin[playerid] = GetPlayerSkin(playerid);
+            gPlayerSkinIdx[playerid] = 0;
+            ShowSkinPreviewMenu(playerid);
+        }
+        case 3: ShowPlayerDialog(playerid, 9912, DIALOG_STYLE_LIST, "Toko 24/7", "1. Snack ($15)\n2. Minuman ($10)\n3. Masker ($50)\n4. HP / Phone ($500)", "Beli", "Batal");
+        default: SendClientMessage(playerid, 0xFFFF00FF, "[TOKO] Menu pembelian khusus toko ini.");
+    }
+    return 1;
+}
+
+public OnPlayerSelectDynamicObject(playerid, objectid, modelid, Float:x, Float:y, Float:z)
+{
+    gOwnerLastObj[playerid] = objectid;
+    EditDynamicObject(playerid, objectid);
+    return 1;
+}
+
+public OnPlayerEditDynamicObject(playerid, objectid, response, Float:x, Float:y, Float:z, Float:rx, Float:ry, Float:rz)
+{
+    if(response == EDIT_RESPONSE_FINAL)
+    {
+        SetDynamicObjectPos(objectid, x, y, z);
+        SetDynamicObjectRot(objectid, rx, ry, rz);
+        for(new i = 0; i < gOwnerObjCount; i++)
+        {
+            if(gOwnerObjs[i][oObjID] == objectid)
+            {
+                gOwnerObjs[i][oX] = x; gOwnerObjs[i][oY] = y; gOwnerObjs[i][oZ] = z;
+                gOwnerObjs[i][oRX] = rx; gOwnerObjs[i][oRY] = ry; gOwnerObjs[i][oRZ] = rz;
+                SaveOwnerObjectsSilent();
+                break;
+            }
+        }
+    }
+    return 1;
+}
+
+stock OwnerPanel_OnDialogResponse(playerid, dialogid, response, listitem, const inputtext[])
+{
+    if(dialogid == 9901)
+    {
+        if(!response) return 1;
+        switch(listitem)
+        {
+            case 0: ShowPlayerDialog(playerid, 9902, DIALOG_STYLE_INPUT, "Spawn & Edit Object Baru", "Masukkan Model ID Object (contoh: 1215 lampu, 1280 kursi):", "Spawn", "Batal");
+            case 1: SelectObject(playerid);
+            case 2: ShowPlayerDialog(playerid, 9904, DIALOG_STYLE_INPUT, "Tambah Info 3D Label", "Ketik teks info (pakai \\n untuk baris baru):", "Buat", "Batal");
+            case 3: ShowPlayerDialog(playerid, 9905, DIALOG_STYLE_LIST, "Pilih Tipe Toko Baru", "1. Club / Bar (Interior Club)\n2. Resto / Makanan (Interior Burger Shot)\n3. Toko Baju / Clothes (Preview 3D 24 Skin)\n4. Toko 24/7 (Interior 24/7)\n5. Dealer Kendaraan (Outdoor)", "Pilih", "Batal");
+            case 4: ShowPlayerDialog(playerid, 9903, DIALOG_STYLE_INPUT, "Spawn Ped / Actor", "Masukkan Skin ID NPC (contoh: 294, 171, 280):", "Spawn", "Batal");
+            case 5:
+            {
+                new Float:x, Float:y, Float:z, Float:a, msg[128];
+                GetPlayerPos(playerid, x, y, z);
+                GetPlayerFacingAngle(playerid, a);
+                format(msg, sizeof(msg), "[POS] X: %.2f | Y: %.2f | Z: %.2f | A: %.2f", x, y, z, a);
+                SendClientMessage(playerid, 0x00FF88FF, msg);
+            }
+            case 6:
+            {
+                if(gOwnerLastObj[playerid] != INVALID_OBJECT_ID && IsValidDynamicObject(gOwnerLastObj[playerid]))
+                {
+                    DestroyDynamicObject(gOwnerLastObj[playerid]);
+                    gOwnerLastObj[playerid] = INVALID_OBJECT_ID;
+                }
+            }
+        }
+        return 1;
+    }
+    if(dialogid == 9902)
+    {
+        if(!response) return 1;
+        new modelid = strval(inputtext);
+        if(modelid < 1) return 1;
+        new Float:x, Float:y, Float:z, Float:a;
+        GetPlayerPos(playerid, x, y, z);
+        GetPlayerFacingAngle(playerid, a);
+        x += (2.5 * floatsin(-a, degrees));
+        y += (2.5 * floatcos(-a, degrees));
+        new obj = CreateDynamicObject(modelid, x, y, z, 0.0, 0.0, a);
+        gOwnerLastObj[playerid] = obj;
+        if(gOwnerObjCount < MAX_OWNER_OBJS)
+        {
+            gOwnerObjs[gOwnerObjCount][oModel] = modelid;
+            gOwnerObjs[gOwnerObjCount][oX] = x; gOwnerObjs[gOwnerObjCount][oY] = y; gOwnerObjs[gOwnerObjCount][oZ] = z;
+            gOwnerObjs[gOwnerObjCount][oRX] = 0.0; gOwnerObjs[gOwnerObjCount][oRY] = 0.0; gOwnerObjs[gOwnerObjCount][oRZ] = a;
+            gOwnerObjs[gOwnerObjCount][oObjID] = obj;
+            gOwnerObjCount++;
+            SaveOwnerObjectsSilent();
+        }
+        EditDynamicObject(playerid, obj);
+        return 1;
+    }
+    if(dialogid == 9903)
+    {
+        if(!response) return 1;
+        new skinid = strval(inputtext);
+        if(skinid < 0 || skinid > 311) return 1;
+        new Float:x, Float:y, Float:z, Float:a;
+        GetPlayerPos(playerid, x, y, z);
+        GetPlayerFacingAngle(playerid, a);
+        CreateDynamicActor(skinid, x, y, z, a);
+        return 1;
+    }
+    if(dialogid == 9904)
+    {
+        if(!response) return 1;
+        if(strlen(inputtext) < 1) return 1;
+        new Float:x, Float:y, Float:z;
+        GetPlayerPos(playerid, x, y, z);
+        CreateDynamic3DTextLabel(inputtext, 0xFFFF00FF, x, y, z + 0.3, 20.0);
+        CreateDynamicPickup(1239, 1, x, y, z);
+        return 1;
+    }
+    if(dialogid == 9905)
+    {
+        if(!response) return 1;
+        if(gOwnerShopCount >= MAX_OWNER_SHOPS) return SendClientMessage(playerid, 0xFF5555FF, "[TOKO] Batas maksimal toko tercapai!");
+        StartOwnerShopTimer();
+        new Float:x, Float:y, Float:z, label[160], typeName[32], id = gOwnerShopCount, vw = 100 + id;
+        GetPlayerPos(playerid, x, y, z);
+        switch(listitem)
+        {
+            case 0: format(typeName, sizeof(typeName), "Club / Bar");
+            case 1: format(typeName, sizeof(typeName), "Resto / Makanan");
+            case 2: format(typeName, sizeof(typeName), "Toko Baju / Clothes");
+            case 3: format(typeName, sizeof(typeName), "Toko 24/7");
+            case 4: format(typeName, sizeof(typeName), "Dealer Kendaraan");
+        }
+        gOwnerShops[id][sUsed] = true;
+        gOwnerShops[id][sType] = listitem;
+        gOwnerShops[id][sX] = x;
+        gOwnerShops[id][sY] = y;
+        gOwnerShops[id][sZ] = z;
+        format(gOwnerShops[id][sName], 32, "%s", typeName);
+
+        format(label, sizeof(label), "[%s]\nOwner: {FF0000}None{FFFFFF}\nJalan ke Panah untuk Masuk", typeName);
+        CreateDynamic3DTextLabel(label, 0xFFFFFFFF, x, y, z + 0.5, 20.0);
+        gOwnerShops[id][sPickupIn] = CreateDynamicPickup(1318, 1, x, y, z);
+
+        switch(listitem)
+        {
+            case 0: gOwnerShops[id][sPickupOut] = CreateDynamicPickup(1318, 1, 493.39, -24.72, 1000.67, vw, 17);
+            case 1: {
+                gOwnerShops[id][sPickupOut] = CreateDynamicPickup(1318, 1, 363.01, -76.56, 1001.50, vw, 10);
+                gOwnerShops[id][sPickupBuy] = CreateDynamicPickup(1239, 1, 376.50, -67.40, 1001.50, vw, 10);
+                CreateDynamic3DTextLabel("[KASIR RESTO]\n/beli untuk membeli makanan", 0xFFFFFFFF, 376.50, -67.40, 1002.10, 15.0, INVALID_PLAYER_ID, INVALID_VEHICLE_ID, 0, vw, 10);
+            }
+            case 2: {
+                gOwnerShops[id][sPickupOut] = CreateDynamicPickup(1318, 1, 161.39, -98.76, 1001.80, vw, 18);
+                gOwnerShops[id][sPickupBuy] = CreateDynamicPickup(1239, 1, 161.39, -83.80, 1001.80, vw, 18);
+                CreateDynamic3DTextLabel("[TOKO BAJU]\n/beli untuk Preview 3D 24 Baju", 0xFFFFFFFF, 161.39, -83.80, 1002.40, 15.0, INVALID_PLAYER_ID, INVALID_VEHICLE_ID, 0, vw, 18);
+            }
+            case 3: {
+                gOwnerShops[id][sPickupOut] = CreateDynamicPickup(1318, 1, -25.88, -189.86, 1003.54, vw, 17);
+                gOwnerShops[id][sPickupBuy] = CreateDynamicPickup(1239, 1, -23.00, -180.50, 1003.54, vw, 17);
+                CreateDynamic3DTextLabel("[TOKO 24/7]\n/beli untuk membeli barang", 0xFFFFFFFF, -23.00, -180.50, 1004.14, 15.0, INVALID_PLAYER_ID, INVALID_VEHICLE_ID, 0, vw, 17);
+            }
+        }
+        gOwnerShopCount++;
+        SendClientMessage(playerid, 0x00FF88FF, "[TOKO] Toko aktif! Jalan ke panah putih untuk AUTO masuk/keluar.");
+        return 1;
+    }
+    if(dialogid == 9910)
+    {
+        if(!response) return 1;
+        SendClientMessage(playerid, 0x00FF88FF, "[TOKO] Kamu membeli makanan! Selamat menikmati.");
+        return 1;
+    }
+    if(dialogid == 9911) // Preview Baju 3D
+    {
+        if(!response) { CloseSkinPreview(playerid, true); return 1; }
+        switch(listitem)
+        {
+            case 0: // Next
+            {
+                gPlayerSkinIdx[playerid]++;
+                if(gPlayerSkinIdx[playerid] >= sizeof(gShopSkins)) gPlayerSkinIdx[playerid] = 0;
+                ShowSkinPreviewMenu(playerid);
+            }
+            case 1: // Prev
+            {
+                gPlayerSkinIdx[playerid]--;
+                if(gPlayerSkinIdx[playerid] < 0) gPlayerSkinIdx[playerid] = sizeof(gShopSkins) - 1;
+                ShowSkinPreviewMenu(playerid);
+            }
+            case 2: // Beli
+            {
+                CloseSkinPreview(playerid, false);
+                SendClientMessage(playerid, 0x00FF88FF, "[TOKO BAJU] Baju baru berhasil dibeli dan dipakai!");
+            }
+            case 3: // Batal
+            {
+                CloseSkinPreview(playerid, true);
+                SendClientMessage(playerid, 0xFF5555FF, "[TOKO BAJU] Preview dibatalkan, skin kembali semula.");
+            }
+        }
+        return 1;
+    }
+    if(dialogid == 9912)
+    {
+        if(!response) return 1;
+        SendClientMessage(playerid, 0x00FF88FF, "[TOKO] Barang berhasil dibeli di Toko 24/7!");
+        return 1;
+    }
+    return 0;
 }
