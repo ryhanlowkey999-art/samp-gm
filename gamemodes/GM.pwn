@@ -671,7 +671,8 @@ new format_string[1000];
 
 new evanda[2003];
 
-#define MAX_BIZZ 80
+#define MAX_BIZZ 150
+new gBizzRows; // jumlah baris tabel bizz, bID baru = angka ini
 enum bInfo
 {
     bOwner[32], bMessage[32], bOwned, Float:bEntranceX, Float:bEntranceY, Float:bEntranceZ, Float:bExitX, Float:bExitY, Float:bExitZ, Float:bBarX, Float:bBarY, Float:bBarZ,
@@ -52775,53 +52776,9 @@ epublic: LoadTaxiBizz()
 	return 1;
 }
 
-stock LoadBizz()
+stock SetupBizz(i)
 {
-	new Cache: result = mysql_query(mMysql, "SELECT * FROM `bizz`", true);
-
-    new rows = cache_num_rows();
-
-	if(!rows) return 1;
-
-    for(new i; i < rows; i++)
-	{
-	    cache_get_value_name(i, "bOwner", BizzInfo[i][bOwner], 32);
-	    cache_get_value_name(i, "bMessage", BizzInfo[i][bMessage], 32);
-	    cache_get_value_name_int(i, "bOwned", BizzInfo[i][bOwned]);
-
-		cache_get_value_name_float(i, "bEntranceX", BizzInfo[i][bEntranceX]);
-		cache_get_value_name_float(i, "bEntranceY", BizzInfo[i][bEntranceY]);
-	    cache_get_value_name_float(i, "bEntranceZ", BizzInfo[i][bEntranceZ]);
-	    cache_get_value_name_float(i, "bExitX", BizzInfo[i][bExitX]);
-	    cache_get_value_name_float(i, "bExitY", BizzInfo[i][bExitY]);
-	    cache_get_value_name_float(i, "bExitZ", BizzInfo[i][bExitZ]);
-	    cache_get_value_name_float(i, "bBarX", BizzInfo[i][bBarX]);
-	    cache_get_value_name_float(i, "bBarY", BizzInfo[i][bBarY]);
-	    cache_get_value_name_float(i, "bBarZ", BizzInfo[i][bBarZ]);
-
-	    cache_get_value_name_int(i, "bInterior", BizzInfo[i][bInterior]);
-	    cache_get_value_name_int(i, "bProducts", BizzInfo[i][bProducts]);
-	    cache_get_value_name_int(i, "bVirtualWorld", BizzInfo[i][bVirtualWorld]);
-	    cache_get_value_name_int(i, "bBuyPrice", BizzInfo[i][bBuyPrice]);
-	    cache_get_value_name_int(i, "bPrice", BizzInfo[i][bPrice]);
-	    cache_get_value_name_int(i, "bEntranceCost", BizzInfo[i][bEntranceCost]);
-	    cache_get_value_name_int(i, "bMoney", BizzInfo[i][bMoney]);
-	    cache_get_value_name_int(i, "bRaschet", BizzInfo[i][bRaschet]);
-	    cache_get_value_name_int(i, "bLocked", BizzInfo[i][bLocked]);
-	    cache_get_value_name_int(i, "bMafia", BizzInfo[i][bMafia]);
-	    cache_get_value_name_int(i, "bType", BizzInfo[i][bType]);
-	    cache_get_value_name_int(i, "bSlet", BizzInfo[i][bSlet]);
-	    cache_get_value_name_int(i, "bOplata", BizzInfo[i][bOplata]);
-	    cache_get_value_name_int(i, "bArenda", BizzInfo[i][bArenda]);
-	    cache_get_value_name_int(i, "bUpdMusic", BizzInfo[i][bUpdMusic]);
-	    cache_get_value_name_int(i, "bSotrud", BizzInfo[i][bSotrud]);
-	    cache_get_value_name_int(i, "bUpdHeal", BizzInfo[i][bUpdHeal]);
-	    cache_get_value_name_int(i, "bUpdSub", BizzInfo[i][bUpdSub]);
-	    cache_get_value_name_int(i, "bSklad", BizzInfo[i][bSklad]);
-	    cache_get_value_name_int(i, "bPhone", BizzInfo[i][bPhone]);
-	    cache_get_value_name_int(i, "bProcent", BizzInfo[i][bProcent]);
-
-		if(BizzInfo[i][bEntranceX] == 0.0) continue;
+		if(BizzInfo[i][bEntranceX] == 0.0) return 0;
 
         if(BizzInfo[i][bOplata] == 0) BizzInfo[i][bOplata] = 15;
 
@@ -52831,7 +52788,7 @@ stock LoadBizz()
 			if(BizzInfo[i][bSotrud] != 0) CreateActorsBizz(i);
 		}
 
-		AddStaticPickup(19130, 23, BizzInfo[i][bEntranceX], BizzInfo[i][bEntranceY], BizzInfo[i][bEntranceZ]);
+		CreatePickup(19130, 23, BizzInfo[i][bEntranceX], BizzInfo[i][bEntranceY], BizzInfo[i][bEntranceZ]);
 		CreatePickup(19130, 23, BizzInfo[i][bExitX], BizzInfo[i][bExitY], BizzInfo[i][bExitZ],BizzInfo[i][bVirtualWorld]);
 
 		BizzInfo[i][bLabel] = Create3DTextLabel("",0x00D900FF,BizzInfo[i][bEntranceX], BizzInfo[i][bEntranceY], BizzInfo[i][bEntranceZ],10.0,0,1);
@@ -52916,6 +52873,58 @@ stock LoadBizz()
 		BizzInfo[i][bEntranceArea] = CreateDynamicSphere(BizzInfo[i][bEntranceX], BizzInfo[i][bEntranceY], BizzInfo[i][bEntranceZ],1);
 		BizzInfo[i][bExitArea] = CreateDynamicSphere(BizzInfo[i][bExitX], BizzInfo[i][bExitY], BizzInfo[i][bExitZ],1,BizzInfo[i][bVirtualWorld]);
 		TotalBizz++;
+	return 1;
+}
+
+stock LoadBizz()
+{
+	new Cache: result = mysql_query(mMysql, "SELECT * FROM `bizz` ORDER BY `bID`", true);
+
+    new rows = cache_num_rows();
+
+	if(!rows) return 1;
+	if(rows > MAX_BIZZ) rows = MAX_BIZZ;
+	gBizzRows = rows;
+
+    for(new i; i < rows; i++)
+	{
+	    cache_get_value_name(i, "bOwner", BizzInfo[i][bOwner], 32);
+	    cache_get_value_name(i, "bMessage", BizzInfo[i][bMessage], 32);
+	    cache_get_value_name_int(i, "bOwned", BizzInfo[i][bOwned]);
+
+		cache_get_value_name_float(i, "bEntranceX", BizzInfo[i][bEntranceX]);
+		cache_get_value_name_float(i, "bEntranceY", BizzInfo[i][bEntranceY]);
+	    cache_get_value_name_float(i, "bEntranceZ", BizzInfo[i][bEntranceZ]);
+	    cache_get_value_name_float(i, "bExitX", BizzInfo[i][bExitX]);
+	    cache_get_value_name_float(i, "bExitY", BizzInfo[i][bExitY]);
+	    cache_get_value_name_float(i, "bExitZ", BizzInfo[i][bExitZ]);
+	    cache_get_value_name_float(i, "bBarX", BizzInfo[i][bBarX]);
+	    cache_get_value_name_float(i, "bBarY", BizzInfo[i][bBarY]);
+	    cache_get_value_name_float(i, "bBarZ", BizzInfo[i][bBarZ]);
+
+	    cache_get_value_name_int(i, "bInterior", BizzInfo[i][bInterior]);
+	    cache_get_value_name_int(i, "bProducts", BizzInfo[i][bProducts]);
+	    cache_get_value_name_int(i, "bVirtualWorld", BizzInfo[i][bVirtualWorld]);
+	    cache_get_value_name_int(i, "bBuyPrice", BizzInfo[i][bBuyPrice]);
+	    cache_get_value_name_int(i, "bPrice", BizzInfo[i][bPrice]);
+	    cache_get_value_name_int(i, "bEntranceCost", BizzInfo[i][bEntranceCost]);
+	    cache_get_value_name_int(i, "bMoney", BizzInfo[i][bMoney]);
+	    cache_get_value_name_int(i, "bRaschet", BizzInfo[i][bRaschet]);
+	    cache_get_value_name_int(i, "bLocked", BizzInfo[i][bLocked]);
+	    cache_get_value_name_int(i, "bMafia", BizzInfo[i][bMafia]);
+	    cache_get_value_name_int(i, "bType", BizzInfo[i][bType]);
+	    cache_get_value_name_int(i, "bSlet", BizzInfo[i][bSlet]);
+	    cache_get_value_name_int(i, "bOplata", BizzInfo[i][bOplata]);
+	    cache_get_value_name_int(i, "bArenda", BizzInfo[i][bArenda]);
+	    cache_get_value_name_int(i, "bUpdMusic", BizzInfo[i][bUpdMusic]);
+	    cache_get_value_name_int(i, "bSotrud", BizzInfo[i][bSotrud]);
+	    cache_get_value_name_int(i, "bUpdHeal", BizzInfo[i][bUpdHeal]);
+	    cache_get_value_name_int(i, "bUpdSub", BizzInfo[i][bUpdSub]);
+	    cache_get_value_name_int(i, "bSklad", BizzInfo[i][bSklad]);
+	    cache_get_value_name_int(i, "bPhone", BizzInfo[i][bPhone]);
+	    cache_get_value_name_int(i, "bProcent", BizzInfo[i][bProcent]);
+
+		SetupBizz(i);
 	}
 
 	cache_delete(result);
@@ -59667,9 +59676,68 @@ public OnPlayerEditDynamicObject(playerid, objectid, response, Float:x, Float:y,
     return 1;
 }
 
+stock AddBizz(playerid, type, const name[])
+{
+    if(gBizzRows >= MAX_BIZZ) return SCM(playerid, COLOR_RED, "ERROR: "W"Slot bisnis penuh");
+    if(GetPlayerInterior(playerid) != 0 || GetPlayerVirtualWorld(playerid) != 0) return SCM(playerid, COLOR_RED, "ERROR: "W"Buat bisnis di luar ruangan");
+    if(strlen(name) < 3 || strlen(name) > 30) return SCM(playerid, COLOR_RED, "ERROR: "W"Nama bisnis 3 sampai 30 karakter");
+
+    for(new i = 0; i < gBizzRows; i++)
+    {
+        if(PlayerToPoint(5.0, playerid, BizzInfo[i][bEntranceX], BizzInfo[i][bEntranceY], BizzInfo[i][bEntranceZ]))
+            return SCM(playerid, COLOR_RED, "ERROR: "W"Terlalu dekat dengan bisnis lain");
+    }
+
+    new t = -1; // bisnis bawaan setipe, interiornya disalin
+    for(new i = 0; i < gBizzRows; i++)
+    {
+        if(BizzInfo[i][bType] == type && BizzInfo[i][bEntranceX] != 0.0) { t = i; break; }
+    }
+    if(t == -1) return SCM(playerid, COLOR_RED, "ERROR: "W"Belum ada bisnis bawaan dengan tipe ini");
+
+    new id = gBizzRows, Float:x, Float:y, Float:z;
+    GetPlayerPos(playerid, x, y, z);
+
+    BizzInfo[id] = BizzInfo[t];
+    format(BizzInfo[id][bOwner], 32, "None");
+    format(BizzInfo[id][bMessage], 32, "%s", name);
+    BizzInfo[id][bOwned] = 0, BizzInfo[id][bLocked] = 0, BizzInfo[id][bMoney] = 0, BizzInfo[id][bRaschet] = 0;
+    BizzInfo[id][bSlet] = 0, BizzInfo[id][bOplata] = 15, BizzInfo[id][bEntranceCost] = 0, BizzInfo[id][bProducts] = 500;
+    BizzInfo[id][bUpdMusic] = 0, BizzInfo[id][bUpdHeal] = 0, BizzInfo[id][bUpdSub] = 0;
+    BizzInfo[id][bSotrud] = 0, BizzInfo[id][bSklad] = 1000, BizzInfo[id][bPhone] = 0, BizzInfo[id][bProcent] = 0;
+    BizzInfo[id][bEntranceX] = x, BizzInfo[id][bEntranceY] = y, BizzInfo[id][bEntranceZ] = z;
+    BizzInfo[id][bVirtualWorld] = 5000 + id;
+
+    new q[1024], part[320];
+    strcat(q, "INSERT INTO `bizz` (`bID`,`bOwned`,`bOwner`,`bMessage`,`bEntranceX`,`bEntranceY`,`bEntranceZ`,`bExitX`,`bExitY`,`bExitZ`,`bBarX`,`bBarY`,`bBarZ`,");
+    strcat(q, "`bBuyPrice`,`bEntranceCost`,`bMoney`,`bRaschet`,`bLocked`,`bInterior`,`bProducts`,`bPrice`,`bMafia`,`bType`,`bVirtualWorld`,");
+    strcat(q, "`bOplata`,`bSlet`,`bArenda`,`bUpdMusic`,`bUpdHeal`,`bUpdSub`,`bSotrud`,`bSklad`,`bPhone`,`bProcent`) VALUES ");
+    mysql_format(mMysql, part, sizeof(part), "(%d,0,'None','%e',%f,%f,%f,", id, name, x, y, z);
+    strcat(q, part);
+    mysql_format(mMysql, part, sizeof(part), "%f,%f,%f,%f,%f,%f,",
+        BizzInfo[id][bExitX], BizzInfo[id][bExitY], BizzInfo[id][bExitZ], BizzInfo[id][bBarX], BizzInfo[id][bBarY], BizzInfo[id][bBarZ]);
+    strcat(q, part);
+    mysql_format(mMysql, part, sizeof(part), "%d,0,0,0,0,%d,500,%d,%d,%d,%d,15,0,%d,0,0,0,0,1000,0,0)",
+        BizzInfo[id][bBuyPrice], BizzInfo[id][bInterior], BizzInfo[id][bPrice], BizzInfo[id][bMafia], type, 5000 + id, BizzInfo[id][bArenda]);
+    strcat(q, part);
+    mysql_tquery(mMysql, q);
+
+    gBizzRows++;
+    SetupBizz(id);
+
+    new msg[128];
+    format(msg, sizeof(msg), "INFO: "W"Bisnis '%s' dibuat (ID %d). Player bisa /buybiz di pintunya.", name, id);
+    return SCM(playerid, COLOR_SERVER, msg);
+}
+
 stock OwnerPanel_OnDialogResponse(playerid, dialogid, response, listitem, const inputtext[])
 {
     if(dialogid >= 9901 && dialogid <= 9905 && (admin_level[playerid] < 7 || !admin_logged[playerid])) return 1;
+    if(dialogid == 12935)
+    {
+        if(response && admin_level[playerid] >= 7 && admin_logged[playerid]) AddBizz(playerid, GetPVarInt(playerid, "newbizz_type"), inputtext);
+        return 1;
+    }
     if(dialogid == 9901)
     {
         if(!response) return 1;
@@ -59678,7 +59746,7 @@ stock OwnerPanel_OnDialogResponse(playerid, dialogid, response, listitem, const 
             case 0: ShowPlayerDialog(playerid, 9902, DIALOG_STYLE_INPUT, "Spawn & Edit Object Baru", "Masukkan Model ID Object (contoh: 1215 lampu, 1280 kursi):", "Spawn", "Batal");
             case 1: SelectObject(playerid);
             case 2: ShowPlayerDialog(playerid, 9904, DIALOG_STYLE_INPUT, "Tambah Info 3D Label", "Ketik teks info (pakai \\n untuk baris baru):", "Buat", "Batal");
-            case 3: ShowPlayerDialog(playerid, 9905, DIALOG_STYLE_LIST, "Pilih Tipe Toko Baru", "1. Club / Bar (Interior Club)\n2. Resto / Makanan (Interior Burger Shot)\n3. Toko Baju / Clothes (Preview 3D 24 Skin)\n4. Toko 24/7 (Interior 24/7)\n5. Dealer Kendaraan (Outdoor)", "Pilih", "Batal");
+            case 3: ShowPlayerDialog(playerid, 9905, DIALOG_STYLE_LIST, "Pilih Tipe Toko Baru", "1. Club / Bar (Interior Club)\n2. Resto / Makanan (Interior Burger Shot)\n3. Toko Baju / Clothes\n4. Toko 24/7 (Interior 24/7)\n5. Dealer Kendaraan (Outdoor)", "Pilih", "Batal");
             case 4: ShowPlayerDialog(playerid, 9903, DIALOG_STYLE_INPUT, "Spawn Ped / Actor", "Masukkan Skin ID NPC (contoh: 294, 171, 280):", "Spawn", "Batal");
             case 5:
             {
@@ -59751,6 +59819,12 @@ stock OwnerPanel_OnDialogResponse(playerid, dialogid, response, listitem, const 
     }
     if(dialogid == 9905)
     {
+        if(response && listitem >= 0 && listitem <= 3) // masuk sistem bisnis bawaan
+        {
+            new const types[4] = {1, 2, 6, 3};
+            SetPVarInt(playerid, "newbizz_type", types[listitem]);
+            return ShowPlayerDialog(playerid, 12935, DIALOG_STYLE_INPUT, "Nama Bisnis", "Ketik nama bisnis (3-30 karakter).\nPintu masuk dibuat di posisimu sekarang.", "Buat", "Batal");
+        }
         if(!response) return 1;
         if(gOwnerShopCount >= MAX_OWNER_SHOPS) return SendClientMessage(playerid, 0xFF5555FF, "[TOKO] Batas maksimal toko tercapai!");
         new Float:x, Float:y, Float:z;
