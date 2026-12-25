@@ -1,2 +1,2 @@
-#define VERSION_MODE "JR:RP"
+#define VERSION_MODE "Midnight State RP"
 #define PROJECT_FOUNDER "Evanda"

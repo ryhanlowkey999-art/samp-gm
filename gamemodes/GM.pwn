@@ -2762,8 +2762,8 @@ forward UcpDialog(playerid, dialogid, response, listitem, inputtext[]);
 
 #define MAX_VEHICLE_FUEL 100.0
 
-#define SERVER_NAME "hostname Midnight State Roleplay | #NewHope"
-#define SERVER_NAME_BONUS "hostname Midnight State Roleplay | #NewHope"
+#define SERVER_NAME "hostname Midnight State Roleplay"
+#define SERVER_NAME_BONUS "hostname Midnight State Roleplay"
 
 #define IsPlayerHaveBackpack(%0) PlayerInfo[%0][pUpdPlayer][1]
 
@@ -20832,7 +20832,7 @@ public OnGameModeInit()
 
     CreateObjects();
     
-	SendRconCommand("hostname Midnight State Roleplay | #NewHope");
+	SendRconCommand("hostname Midnight State Roleplay");
 
     // Ruang ganti
 	Cloakroom[0] = CreatePickup(1275, 23, 1579.685058, 1601.873535, 1003.500000, 1); // SAPD
@@ -59606,7 +59606,7 @@ CMD:ownerpanel(playerid, params[])
     if(admin_level[playerid] < 7 || !admin_logged[playerid]) return 1;
     StartOwnerShopTimer();
     ShowPlayerDialog(playerid, 9901, DIALOG_STYLE_LIST,
-        "{00FF88}Owner Panel - Dakkiii RP (Final)",
+        "{00FF88}Owner Panel - Midnight State RP",
         "1. Spawn & Edit Object Baru (Auto-Save)\n2. Pilih & Edit Object Mapping (Select)\n3. Tambah Info 3D Label (Seperti Mayor Garage)\n4. Buat Toko Baru (Auto Masuk/Keluar + Preview 3D)\n5. Spawn Ped / Actor (NPC)\n6. Info Posisi (X, Y, Z, A)\n7. Hapus Object Terakhir",
         "Pilih", "Tutup");
     return 1;
