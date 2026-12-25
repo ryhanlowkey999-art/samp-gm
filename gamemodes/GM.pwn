@@ -6227,7 +6227,7 @@ stock LoadGarkot()
             GarkotInfo[idx][GposY] = INI_ReadFloat("PosY");
             GarkotInfo[idx][GposZ] = INI_ReadFloat("PosZ");
             GarkotInfo[idx][GposA] = INI_ReadFloat("PosA");
-            format(dStr, sizeof(dStr), "[ID: %d]\n"W"%s\n"W"Press {FFFF00}'Y' "W"To Spawn/Park The Vehicle", idx,GetLocation(GarkotInfo[idx][GposX], GarkotInfo[idx][GposY], GarkotInfo[idx][GposZ]));
+            format(dStr, sizeof(dStr), "[ID: %d]\n"W"%s\n"W"{FFFF00}'Y' "W"Ambil Kendaraan | {FFFF00}Klakson "W"Simpan", idx,GetLocation(GarkotInfo[idx][GposX], GarkotInfo[idx][GposY], GarkotInfo[idx][GposZ]));
             GarkotInfo[idx][GLabel] = CreateDynamic3DTextLabel(dStr, COLOR_SERVER, GarkotInfo[idx][GposX], GarkotInfo[idx][GposY], GarkotInfo[idx][GposZ], 5.0, INVALID_PLAYER_ID, INVALID_VEHICLE_ID, 0, 0, 0);
             GarkotInfo[idx][GPickup] = CreateDynamicPickup(19131, 23, GarkotInfo[idx][GposX], GarkotInfo[idx][GposY], GarkotInfo[idx][GposZ], 0, 0);
             GarkotInfo[idx][GIcon] = CreateDynamicMapIcon(GarkotInfo[idx][GposX], GarkotInfo[idx][GposY], GarkotInfo[idx][GposZ], 55, -1, -1, -1, -1, 100.0);
@@ -7399,6 +7399,17 @@ stock SetPlayerSpawn(playerid)
 	 	}
  	}
  	
+    if(SelectSpawn[playerid] >= 5) // warga baru: LS, SF, LV
+    {
+        new Float:city[3][4] = {
+            {1685.7905, -2239.6450, 13.5469, 178.0},
+            {-1417.0, -295.8, 14.15, 135.0},
+            {1673.5, 1447.8, 10.79, 270.0}
+        };
+        new c = SelectSpawn[playerid] - 5;
+        LoadingObject(playerid);
+        return SetPPos(playerid, city[c][0], city[c][1], city[c][2], city[c][3], 0, 0, false);
+    }
     if(SelectSpawn[playerid] == 1) //BANDARA
     {
 		if(PlayerInfo[playerid][pSetSpawn] == 0)
@@ -24224,7 +24235,7 @@ CMD:cgarkot(playerid, params[])
 	GarkotInfo[id][GposY] = Gpos[1];
 	GarkotInfo[id][GposZ] = Gpos[2];
 	GarkotInfo[id][GposA] = Gpos[3];
-	format(string, sizeof(string), "[ID: %d]\n"W"%s\n"W"Press {FFFF00}'Y' "W"To Spawn/Park The Vehicle", id,GetLocation(GarkotInfo[id][GposX], GarkotInfo[id][GposY], GarkotInfo[id][GposZ]));
+	format(string, sizeof(string), "[ID: %d]\n"W"%s\n"W"{FFFF00}'Y' "W"Ambil Kendaraan | {FFFF00}Klakson "W"Simpan", id,GetLocation(GarkotInfo[id][GposX], GarkotInfo[id][GposY], GarkotInfo[id][GposZ]));
 	GarkotInfo[id][GLabel] = CreateDynamic3DTextLabel(string, COLOR_SERVER, GarkotInfo[id][GposX], GarkotInfo[id][GposY], GarkotInfo[id][GposZ], 5.0, INVALID_PLAYER_ID, INVALID_VEHICLE_ID, 0, 0, 0);
 	GarkotInfo[id][GPickup] = CreateDynamicPickup(19131, 23, GarkotInfo[id][GposX], GarkotInfo[id][GposY], GarkotInfo[id][GposZ], 0, 0);
 	GarkotInfo[id][GIcon] = CreateDynamicMapIcon(GarkotInfo[id][GposX], GarkotInfo[id][GposY], GarkotInfo[id][GposZ], 55, -1, -1, -1, -1, 100.0);
@@ -36267,8 +36278,37 @@ public OnPlayerInteriorChange(playerid, newinteriorid, oldinteriorid)
 	return 1;
 }
 
+stock ParkInGarkot(playerid)
+{
+    new u_car = GetPlayerUseHomeCar(playerid); // slot mobil yang sedang dikendarai
+    if(u_car == -1) return SCM(playerid, COLOR_RED, "ERROR: "W"Kamu harus mengendarai kendaraan milikmu");
+
+    GetVehiclePos(player_home_car[playerid][u_car], player_car_park[playerid][u_car][0], player_car_park[playerid][u_car][1], player_car_park[playerid][u_car][2]);
+    GetVehicleZAngle(player_home_car[playerid][u_car], player_car_park[playerid][u_car][3]);
+
+    DestroyVehicleLabel(player_home_car[playerid][u_car]);
+    DestroyVehicleEx(player_home_car[playerid][u_car]);
+    player_home_car[playerid][u_car] = INVALID_VEHICLE_ID;
+
+    CarInfo[playerid][cInGarkot][u_car] = 1;
+    SaveVehicleData(playerid);
+    SpawnVehSlot[playerid] = -1;
+
+    SCM(playerid, COLOR_SERVER, "INFO: "W"Kendaraan anda berhasil disimpan ke garasi kota");
+    return 1;
+}
+
 public OnPlayerKeyStateChange(playerid, newkeys, oldkeys)
 {
+    // klakson di garkot = simpan kendaraan
+    if(PRESSED(KEY_CROUCH) && GetPlayerState(playerid) == PLAYER_STATE_DRIVER && GetPlayerUseHomeCar(playerid) != -1)
+    {
+        for(new i = 1; i < MAX_GARKOT; i++)
+        {
+            if(GarkotInfo[i][GposX] != 0.0 && IsPlayerInRangeOfPoint(playerid, 5.0, GarkotInfo[i][GposX], GarkotInfo[i][GposY], GarkotInfo[i][GposZ]))
+                return ParkInGarkot(playerid);
+        }
+    }
 	if(PlayerInfo[playerid][pDeath] == 1)
 	{
 		if(newkeys == KEY_NO)
@@ -37123,6 +37163,7 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
 {
 if(OwnerPanel_OnDialogResponse(playerid, dialogid, response, listitem, inputtext)) return 1;
     if(HelpDialog(playerid, dialogid, response, listitem)) return 1;
+    if(CitySpawnDialog(playerid, dialogid, response, listitem)) return 1;
     if(UcpDialog(playerid, dialogid, response, listitem, inputtext)) return 1;
     if(dialogid == DIALOG_IDCOMPONENT)
     {
@@ -44411,27 +44452,7 @@ if(OwnerPanel_OnDialogResponse(playerid, dialogid, response, listitem, inputtext
 				}
                 case 1:
                 {
-			        new u_car = GetPlayerUseHomeCar(playerid);
-
-					new car_id = GetPlayerUseListitem(playerid);
-
-					if(u_car == -1) return 1;
-
-					DestroyVehicleLabel(u_car);
-				    DestroyVehicleEx(player_home_car[playerid][car_id]);
-
-					player_home_car[playerid][car_id] = INVALID_VEHICLE_ID;
-					
-					GetPlayerPos(playerid, player_car_park[playerid][u_car][0], player_car_park[playerid][u_car][1], player_car_park[playerid][u_car][2]);
-    				GetPlayerFacingAngle(playerid, player_car_park[playerid][u_car][3]);
-
-					CarInfo[playerid][cInGarkot][car_id] = 1;
-    				
-					SaveVehicleData(playerid);
-					
-					SpawnVehSlot[playerid] = -1;
-
-					SCM(playerid, COLOR_SERVER, "INFO: "W"Kendaraan anda berhasil disimpan ke garasi kota");
+                    ParkInGarkot(playerid);
 				}
             }
         }
@@ -49536,16 +49557,7 @@ public OnPlayerClickTextDraw(playerid, Text:clickedid)
 		
 		DeletePVar(playerid, "Register");
 		
-        for(new i = 0; i < 13; i++)
-        {
-            PlayerTextDrawShow(playerid, KLIKBANDARA[playerid]);
-            PlayerTextDrawShow(playerid, KLIKFRACTION[playerid]);
-            PlayerTextDrawShow(playerid, KLIKRUMAH[playerid]);
-            PlayerTextDrawShow(playerid, KLIKLASTEXIT[playerid]);
-            PlayerTextDrawShow(playerid, KLIKSPAWN[playerid]);
-            PlayerTextDrawShow(playerid, SPAWNTD[playerid][i]);
-		}
-        SelectTextDraw(playerid, COLOR_GREY);
+        ShowSpawnMenu(playerid);
 		return 1;
    	}
 
@@ -52252,6 +52264,39 @@ stock SkinChar(playerid)
 	PlayerInfo[playerid][pSetSpawn] = 0;
 	return 1;
 }
+stock IsWargaBaru(playerid)
+{
+    return GetPlayerHouse(playerid) == -1 && GetPlayerHouseLodger(playerid) == -1 && PlayerInfo[playerid][pHotel] == -1
+        && PlayerInfo[playerid][pMember] == 0 && PlayerInfo[playerid][pFamily] == -1;
+}
+stock ShowSpawnMenu(playerid)
+{
+    if(IsWargaBaru(playerid))
+        return SPD(playerid, 12933, DIALOG_STYLE_LIST, ""GREEN"Midnight State "W"- Pilih Kota", "Los Santos\nSan Fierro\nLas Venturas", "Spawn", "");
+
+    for(new i = 0; i < 13; i++)
+    {
+        PlayerTextDrawShow(playerid, KLIKBANDARA[playerid]);
+        PlayerTextDrawShow(playerid, KLIKFRACTION[playerid]);
+        PlayerTextDrawShow(playerid, KLIKRUMAH[playerid]);
+        PlayerTextDrawShow(playerid, KLIKLASTEXIT[playerid]);
+        PlayerTextDrawShow(playerid, KLIKSPAWN[playerid]);
+        PlayerTextDrawShow(playerid, SPAWNTD[playerid][i]);
+    }
+    return SelectTextDraw(playerid, COLOR_GREY);
+}
+stock CitySpawnDialog(playerid, dialogid, response, listitem)
+{
+    if(dialogid != 12933) return 0;
+    if(PlayerInfo[playerid][pLogin]) return 1;
+    if(!response || listitem < 0 || listitem > 2) return ShowSpawnMenu(playerid);
+
+    SelectSpawn[playerid] = 5 + listitem;
+    SpawnPlayerEx(playerid);
+    PlayerInfo[playerid][pLogin] = 1;
+    ToggleBar[playerid] = 1;
+    return 1;
+}
 stock SpawnPlayerEx(playerid)
 {
 	SetSpawnInfo(playerid, 0, 0, 0.0, 0.0, 0.0, 0.0, 0, 0, 0, 0, 0, 0);
@@ -54682,17 +54727,9 @@ stock LoadAccounts(playerid)
         ToggleBar[playerid] = 1;
 		return 1;
 	}
-    for(new i = 0; i < 13; i++)
-    {
-        PlayerTextDrawShow(playerid, KLIKBANDARA[playerid]);
-        PlayerTextDrawShow(playerid, KLIKFRACTION[playerid]);
-        PlayerTextDrawShow(playerid, KLIKRUMAH[playerid]);
-        PlayerTextDrawShow(playerid, KLIKLASTEXIT[playerid]);
-        PlayerTextDrawShow(playerid, KLIKSPAWN[playerid]);
-        PlayerTextDrawShow(playerid, SPAWNTD[playerid][i]);
-	}
-	callcmd::cc(playerid);
-    SelectTextDraw(playerid, COLOR_GREY);
+    callcmd::cc(playerid);
+    ShowSpawnMenu(playerid);
+
 	return 1;
 }
 stock GetMonthName(months)
