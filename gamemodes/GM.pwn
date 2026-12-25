@@ -37148,6 +37148,7 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
 {
 if(OwnerPanel_OnDialogResponse(playerid, dialogid, response, listitem, inputtext)) return 1;
     if(HelpDialog(playerid, dialogid, response, listitem)) return 1;
+    if(ObjectTool_OnDialog(playerid, dialogid, response, listitem, inputtext)) return 1;
     if(CitySpawnDialog(playerid, dialogid, response, listitem)) return 1;
     if(UcpDialog(playerid, dialogid, response, listitem, inputtext)) return 1;
     if(dialogid == DIALOG_IDCOMPONENT)
@@ -59591,7 +59592,7 @@ CMD:ownerpanel(playerid, params[])
     StartOwnerShopTimer();
     ShowPlayerDialog(playerid, 9901, DIALOG_STYLE_LIST,
         "{00FF88}Owner Panel - Midnight State RP",
-        "1. Spawn & Edit Object Baru (Auto-Save)\n2. Pilih & Edit Object Mapping (Select)\n3. Tambah Info 3D Label (Seperti Mayor Garage)\n4. Buat Toko Baru (Auto Masuk/Keluar + Preview 3D)\n5. Spawn Ped / Actor (NPC)\n6. Info Posisi (X, Y, Z, A)\n7. Hapus Object Terakhir\n8. Ganti Nama Bisnis Terdekat\n9. Hapus Bisnis Terbaru Buatan Panel\n10. Pasang/Pindah Gudang Stok ke Sini\n11. Bongkar Gudang Stok",
+        "1. Spawn & Edit Object Baru (Auto-Save)\n2. Pilih & Edit Object Mapping (Select)\n3. Tambah Info 3D Label (Seperti Mayor Garage)\n4. Buat Toko Baru (Auto Masuk/Keluar + Preview 3D)\n5. Spawn Ped / Actor (NPC)\n6. Info Posisi (X, Y, Z, A)\n7. Hapus Object Terakhir\n8. Ganti Nama Bisnis Terdekat\n9. Hapus Bisnis Terbaru Buatan Panel\n10. Pasang/Pindah Gudang Stok ke Sini\n11. Bongkar Gudang Stok\n12. Daftar Object (Index)\n13. Cari Object",
         "Pilih", "Tutup");
     return 1;
 }
@@ -59851,6 +59852,149 @@ stock LoadDepot()
     return 1;
 }
 
+#define OBJ_PAGE 15
+enum E_OBJ_CATALOG { catModel, catName[24] };
+new const gObjCatalog[26][E_OBJ_CATALOG] = {
+    {1215, "lampu bollard"},
+    {1226, "lampu jalan"},
+    {1231, "lampu taman"},
+    {1280, "bangku taman"},
+    {1256, "bangku batu"},
+    {1300, "tempat sampah"},
+    {1238, "cone lalu lintas"},
+    {1237, "tiang pembatas"},
+    {1228, "barrier proyek"},
+    {983, "pagar panjang"},
+    {970, "pagar pendek"},
+    {966, "palang parkir tiang"},
+    {968, "palang parkir lengan"},
+    {19425, "polisi tidur"},
+    {19834, "garis polisi"},
+    {1616, "kamera cctv"},
+    {955, "mesin minuman"},
+    {956, "mesin snack"},
+    {2942, "mesin atm"},
+    {1340, "gerobak hotdog"},
+    {1342, "gerobak mie"},
+    {1685, "palet kardus"},
+    {2912, "peti kayu"},
+    {3761, "rak gudang"},
+    {2001, "tanaman pot"},
+    {19632, "api unggun"}
+};
+new gObjPick[MAX_PLAYERS][40], gObjPickCount[MAX_PLAYERS], gObjSelected[MAX_PLAYERS];
+
+// daftar object (terdekat dulu), model 0 = semua
+stock ShowOwnerObjectList(playerid, model)
+{
+    new bool:used[MAX_OWNER_OBJS], str[1600], line[80], Float:d;
+    gObjPickCount[playerid] = 0;
+    strcat(str, "Index\tModel\tJarak\n");
+    for(new n = 0; n < OBJ_PAGE; n++)
+    {
+        new best = -1, Float:bestd = 999999.0;
+        for(new i = 0; i < gOwnerObjCount; i++)
+        {
+            if(used[i] || gOwnerObjs[i][oModel] <= 0 || (model && gOwnerObjs[i][oModel] != model)) continue;
+            d = GetPlayerDistanceFromPoint(playerid, gOwnerObjs[i][oX], gOwnerObjs[i][oY], gOwnerObjs[i][oZ]);
+            if(d < bestd) best = i, bestd = d;
+        }
+        if(best == -1) break;
+        used[best] = true;
+        gObjPick[playerid][gObjPickCount[playerid]++] = best;
+        format(line, sizeof(line), "#%d\t%d\t%.1f m\n", best, gOwnerObjs[best][oModel], bestd);
+        strcat(str, line);
+    }
+    if(!gObjPickCount[playerid]) return SCM(playerid, COLOR_RED, "ERROR: "W"Tidak ada object yang cocok");
+    return ShowPlayerDialog(playerid, 12938, DIALOG_STYLE_TABLIST_HEADERS, "Daftar Object (15 terdekat)", str, "Pilih", "Tutup");
+}
+
+stock SearchOwnerObject(playerid, const text[])
+{
+    new model = strval(text);
+    if(model > 0)
+    {
+        for(new i = 0; i < gOwnerObjCount; i++)
+        {
+            if(gOwnerObjs[i][oModel] == model) return ShowOwnerObjectList(playerid, model);
+        }
+        return SCM(playerid, COLOR_RED, "ERROR: "W"Model itu belum ada yang dipasang");
+    }
+
+    new str[1600], line[48];
+    gObjPickCount[playerid] = 0;
+    for(new i = 0; i < sizeof(gObjCatalog) && gObjPickCount[playerid] < sizeof(gObjPick[]); i++)
+    {
+        if(strfind(gObjCatalog[i][catName], text, true) == -1) continue;
+        gObjPick[playerid][gObjPickCount[playerid]++] = gObjCatalog[i][catModel];
+        format(line, sizeof(line), "%d - %s\n", gObjCatalog[i][catModel], gObjCatalog[i][catName]);
+        strcat(str, line);
+    }
+    if(!gObjPickCount[playerid]) return SCM(playerid, COLOR_RED, "ERROR: "W"Tidak ketemu. Coba: lampu, bangku, pagar, mesin");
+    return ShowPlayerDialog(playerid, 12940, DIALOG_STYLE_LIST, "Hasil Cari - pilih untuk memasang", str, "Pasang", "Tutup");
+}
+
+stock SpawnCatalogObject(playerid, model)
+{
+    if(gOwnerObjCount >= MAX_OWNER_OBJS) return SCM(playerid, COLOR_RED, "ERROR: "W"Slot object penuh");
+    new Float:x, Float:y, Float:z, Float:a, i = gOwnerObjCount++;
+    GetPlayerPos(playerid, x, y, z);
+    GetPlayerFacingAngle(playerid, a);
+    x -= 2.0 * floatsin(a, degrees);
+    y += 2.0 * floatcos(a, degrees);
+    gOwnerObjs[i][oModel] = model;
+    gOwnerObjs[i][oX] = x; gOwnerObjs[i][oY] = y; gOwnerObjs[i][oZ] = z;
+    gOwnerObjs[i][oRX] = 0.0; gOwnerObjs[i][oRY] = 0.0; gOwnerObjs[i][oRZ] = a;
+    gOwnerObjs[i][oObjID] = CreateDynamicObject(model, x, y, z, 0.0, 0.0, a);
+    gOwnerLastObj[playerid] = gOwnerObjs[i][oObjID];
+    SaveOwnerObjectsSilent();
+    Streamer_Update(playerid);
+    return EditDynamicObject(playerid, gOwnerObjs[i][oObjID]);
+}
+
+stock ObjectTool_OnDialog(playerid, dialogid, response, listitem, const inputtext[])
+{
+    if(dialogid < 12938 || dialogid > 12941) return 0;
+    if(!response || admin_level[playerid] < 7 || !admin_logged[playerid]) return 1;
+
+    if(dialogid == 12941) return SearchOwnerObject(playerid, inputtext), 1;
+    if(listitem < 0) return 1;
+
+    if(dialogid == 12940)
+    {
+        if(listitem < gObjPickCount[playerid]) SpawnCatalogObject(playerid, gObjPick[playerid][listitem]);
+        return 1;
+    }
+    if(dialogid == 12938)
+    {
+        if(listitem >= gObjPickCount[playerid]) return 1;
+        gObjSelected[playerid] = gObjPick[playerid][listitem];
+        ShowPlayerDialog(playerid, 12939, DIALOG_STYLE_LIST, "Object Terpilih", "Edit posisi dan rotasi\nTeleport ke object\nHapus object", "Pilih", "Tutup");
+        return 1;
+    }
+
+    new i = gObjSelected[playerid];
+    if(i < 0 || i >= gOwnerObjCount || gOwnerObjs[i][oModel] <= 0) return 1;
+    switch(listitem)
+    {
+        case 0:
+        {
+            if(!IsPlayerInRangeOfPoint(playerid, 50.0, gOwnerObjs[i][oX], gOwnerObjs[i][oY], gOwnerObjs[i][oZ]))
+                return SCM(playerid, COLOR_RED, "ERROR: "W"Terlalu jauh, teleport dulu"), 1;
+            EditDynamicObject(playerid, gOwnerObjs[i][oObjID]);
+        }
+        case 1: SetPPos(playerid, gOwnerObjs[i][oX] + 2.0, gOwnerObjs[i][oY], gOwnerObjs[i][oZ] + 1.0, 0.0, 0, 0, false);
+        case 2:
+        {
+            DestroyDynamicObject(gOwnerObjs[i][oObjID]);
+            gOwnerObjs[i][oModel] = 0;
+            SaveOwnerObjectsSilent();
+            SCM(playerid, COLOR_SERVER, "INFO: "W"Object dihapus");
+        }
+    }
+    return 1;
+}
+
 stock OwnerPanel_OnDialogResponse(playerid, dialogid, response, listitem, const inputtext[])
 {
     if(dialogid >= 9901 && dialogid <= 9905 && (admin_level[playerid] < 7 || !admin_logged[playerid])) return 1;
@@ -59874,6 +60018,8 @@ stock OwnerPanel_OnDialogResponse(playerid, dialogid, response, listitem, const 
         if(!response) return 1;
         switch(listitem)
         {
+            case 11: ShowOwnerObjectList(playerid, 0);
+            case 12: ShowPlayerDialog(playerid, 12941, DIALOG_STYLE_INPUT, "Cari Object", "Ketik nama (lampu, bangku, pagar, mesin)\natau ID model yang sudah dipasang:", "Cari", "Batal");
             case 9: PlaceDepot(playerid);
             case 10:
             {
