@@ -20455,6 +20455,7 @@ public OnGameModeInit()
 {
 #include "gamemodes/mapping_custom.pwn"
     LoadOwnerData();
+    LoadDepot();
     toyslist = LoadModelSelectionMenu("toys.txt");
 
     SetTimer("WaktuServer", 1000, true);
@@ -59590,7 +59591,7 @@ CMD:ownerpanel(playerid, params[])
     StartOwnerShopTimer();
     ShowPlayerDialog(playerid, 9901, DIALOG_STYLE_LIST,
         "{00FF88}Owner Panel - Midnight State RP",
-        "1. Spawn & Edit Object Baru (Auto-Save)\n2. Pilih & Edit Object Mapping (Select)\n3. Tambah Info 3D Label (Seperti Mayor Garage)\n4. Buat Toko Baru (Auto Masuk/Keluar + Preview 3D)\n5. Spawn Ped / Actor (NPC)\n6. Info Posisi (X, Y, Z, A)\n7. Hapus Object Terakhir\n8. Ganti Nama Bisnis Terdekat\n9. Hapus Bisnis Terbaru Buatan Panel",
+        "1. Spawn & Edit Object Baru (Auto-Save)\n2. Pilih & Edit Object Mapping (Select)\n3. Tambah Info 3D Label (Seperti Mayor Garage)\n4. Buat Toko Baru (Auto Masuk/Keluar + Preview 3D)\n5. Spawn Ped / Actor (NPC)\n6. Info Posisi (X, Y, Z, A)\n7. Hapus Object Terakhir\n8. Ganti Nama Bisnis Terdekat\n9. Hapus Bisnis Terbaru Buatan Panel\n10. Pasang/Pindah Gudang Stok ke Sini\n11. Bongkar Gudang Stok",
         "Pilih", "Tutup");
     return 1;
 }
@@ -59762,6 +59763,94 @@ stock DeleteLastBizz(playerid)
     return SCM(playerid, COLOR_SERVER, msg);
 }
 
+#define DEPOT_PARTS 25
+new const Float:gDepotLayout[DEPOT_PARTS][5] = { // model, kanan, depan, tinggi, putaran
+    {983.0, -9.60, -6.40, 0.75, 0.0},
+    {983.0, 9.60, -6.40, 0.75, 0.0},
+    {983.0, -9.60, 0.00, 0.75, 0.0},
+    {983.0, 9.60, 0.00, 0.75, 0.0},
+    {983.0, -9.60, 6.40, 0.75, 0.0},
+    {983.0, 9.60, 6.40, 0.75, 0.0},
+    {983.0, -6.40, -9.60, 0.75, 90.0},
+    {983.0, 0.00, -9.60, 0.75, 90.0},
+    {983.0, 6.40, -9.60, 0.75, 90.0},
+    {983.0, -6.40, 9.60, 0.75, 90.0},
+    {983.0, 6.40, 9.60, 0.75, 90.0},
+    {3761.0, -6.00, -7.80, 2.00, 90.0},
+    {3761.0, 0.00, -7.80, 2.00, 90.0},
+    {3761.0, 6.00, -7.80, 2.00, 90.0},
+    {1685.0, -7.60, -3.00, 0.75, 0.0},
+    {1685.0, -7.60, -0.80, 0.75, 8.0},
+    {1685.0, -5.40, -3.00, 0.75, -6.0},
+    {2912.0, 7.60, -3.50, 0.00, 0.0},
+    {2912.0, 7.60, -2.40, 0.00, 15.0},
+    {2912.0, 6.50, -3.40, 0.00, -10.0},
+    {2912.0, 7.60, -3.50, 0.75, 30.0},
+    {2991.0, 7.40, 2.00, 0.62, 0.0},
+    {2991.0, -7.40, 3.00, 0.62, 0.0},
+    {1226.0, -8.80, 8.80, 3.80, 0.0},
+    {1226.0, 8.80, 8.80, 3.80, 180.0}
+};
+new gDepotObj[DEPOT_PARTS], Text3D:gDepotLabel, gDepotPickup, bool:gDepotBuilt;
+
+stock BuildDepot(Float:x, Float:y, Float:z, Float:a)
+{
+    RemoveDepot();
+    new Float:ground = z - 1.0;
+    for(new i = 0; i < DEPOT_PARTS; i++)
+    {
+        new Float:r = gDepotLayout[i][1], Float:f = gDepotLayout[i][2];
+        gDepotObj[i] = CreateDynamicObject(floatround(gDepotLayout[i][0]),
+            x + r * floatcos(a, degrees) - f * floatsin(a, degrees),
+            y + r * floatsin(a, degrees) + f * floatcos(a, degrees),
+            ground + gDepotLayout[i][3], 0.0, 0.0, a + gDepotLayout[i][4], 0, 0);
+    }
+    gDepotLabel = CreateDynamic3DTextLabel("[GUDANG STOK]\nTitik ambil barang", 0xFFFF00FF, x, y, z, 20.0);
+    gDepotPickup = CreateDynamicPickup(1239, 1, x, y, z, 0, 0);
+    gDepotBuilt = true;
+    return 1;
+}
+
+stock RemoveDepot()
+{
+    if(!gDepotBuilt) return 0;
+    for(new i = 0; i < DEPOT_PARTS; i++) DestroyDynamicObject(gDepotObj[i]);
+    DestroyDynamic3DTextLabel(gDepotLabel);
+    DestroyDynamicPickup(gDepotPickup);
+    gDepotBuilt = false;
+    return 1;
+}
+
+stock PlaceDepot(playerid)
+{
+    if(GetPlayerInterior(playerid) != 0 || GetPlayerVirtualWorld(playerid) != 0 || GetPlayerState(playerid) != PLAYER_STATE_ONFOOT)
+        return SCM(playerid, COLOR_RED, "ERROR: "W"Berdiri di luar ruangan, tanpa kendaraan");
+
+    new Float:x, Float:y, Float:z, Float:a, line[96];
+    GetPlayerPos(playerid, x, y, z);
+    GetPlayerFacingAngle(playerid, a);
+    BuildDepot(x, y, z, a);
+
+    new File:fh = fopen("gudang_stok.cfg", io_write);
+    if(fh)
+    {
+        format(line, sizeof(line), "%.4f %.4f %.4f %.4f", x, y, z, a);
+        fwrite(fh, line);
+        fclose(fh);
+    }
+    return SCM(playerid, COLOR_SERVER, "INFO: "W"Gudang dipasang. Pintunya di arah hadapmu.");
+}
+
+stock LoadDepot()
+{
+    new line[96], Float:x, Float:y, Float:z, Float:a;
+    new File:fh = fopen("gudang_stok.cfg", io_read);
+    if(!fh) return 0;
+    if(fread(fh, line) && !sscanf(line, "ffff", x, y, z, a)) BuildDepot(x, y, z, a);
+    fclose(fh);
+    return 1;
+}
+
 stock OwnerPanel_OnDialogResponse(playerid, dialogid, response, listitem, const inputtext[])
 {
     if(dialogid >= 9901 && dialogid <= 9905 && (admin_level[playerid] < 7 || !admin_logged[playerid])) return 1;
@@ -59785,6 +59874,13 @@ stock OwnerPanel_OnDialogResponse(playerid, dialogid, response, listitem, const 
         if(!response) return 1;
         switch(listitem)
         {
+            case 9: PlaceDepot(playerid);
+            case 10:
+            {
+                RemoveDepot();
+                fremove("gudang_stok.cfg");
+                SCM(playerid, COLOR_SERVER, "INFO: "W"Gudang dibongkar");
+            }
             case 7: ShowPlayerDialog(playerid, 12936, DIALOG_STYLE_INPUT, "Ganti Nama Bisnis", "Berdiri di pintu bisnis, lalu ketik nama baru:", "Ganti", "Batal");
             case 8:
             {
