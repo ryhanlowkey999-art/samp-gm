@@ -59590,7 +59590,7 @@ CMD:ownerpanel(playerid, params[])
     StartOwnerShopTimer();
     ShowPlayerDialog(playerid, 9901, DIALOG_STYLE_LIST,
         "{00FF88}Owner Panel - Midnight State RP",
-        "1. Spawn & Edit Object Baru (Auto-Save)\n2. Pilih & Edit Object Mapping (Select)\n3. Tambah Info 3D Label (Seperti Mayor Garage)\n4. Buat Toko Baru (Auto Masuk/Keluar + Preview 3D)\n5. Spawn Ped / Actor (NPC)\n6. Info Posisi (X, Y, Z, A)\n7. Hapus Object Terakhir",
+        "1. Spawn & Edit Object Baru (Auto-Save)\n2. Pilih & Edit Object Mapping (Select)\n3. Tambah Info 3D Label (Seperti Mayor Garage)\n4. Buat Toko Baru (Auto Masuk/Keluar + Preview 3D)\n5. Spawn Ped / Actor (NPC)\n6. Info Posisi (X, Y, Z, A)\n7. Hapus Object Terakhir\n8. Ganti Nama Bisnis Terdekat\n9. Hapus Bisnis Terbaru Buatan Panel",
         "Pilih", "Tutup");
     return 1;
 }
@@ -59713,9 +59713,68 @@ stock AddBizz(playerid, type, const name[])
     return SCM(playerid, COLOR_SERVER, msg);
 }
 
+#define FIRST_PANEL_BIZZ 80 // bID 0-79 = bisnis bawaan, tidak bisa dihapus
+
+stock NearestBizz(playerid)
+{
+    for(new i = 0; i < gBizzRows; i++)
+    {
+        if(BizzInfo[i][bEntranceX] != 0.0 && PlayerToPoint(5.0, playerid, BizzInfo[i][bEntranceX], BizzInfo[i][bEntranceY], BizzInfo[i][bEntranceZ])) return i;
+    }
+    return -1;
+}
+
+stock RenameBizz(playerid, const name[])
+{
+    new b = NearestBizz(playerid);
+    if(b == -1) return SCM(playerid, COLOR_RED, "ERROR: "W"Berdiri di pintu bisnis yang mau diganti namanya");
+    if(strlen(name) < 3 || strlen(name) > 30) return SCM(playerid, COLOR_RED, "ERROR: "W"Nama bisnis 3 sampai 30 karakter");
+
+    format(BizzInfo[b][bMessage], 32, "%s", name);
+    new q[160];
+    mysql_format(mMysql, q, sizeof(q), "UPDATE `bizz` SET `bMessage` = '%e' WHERE `bID` = %d", name, b);
+    mysql_tquery(mMysql, q);
+    UpdateBizzLabelText(b);
+    return SCM(playerid, COLOR_SERVER, "INFO: "W"Nama bisnis diganti");
+}
+
+stock DeleteLastBizz(playerid)
+{
+    new b = gBizzRows - 1;
+    if(b < FIRST_PANEL_BIZZ) return SCM(playerid, COLOR_RED, "ERROR: "W"Belum ada bisnis buatan panel");
+    if(BizzInfo[b][bOwned]) return SCM(playerid, COLOR_RED, "ERROR: "W"Bisnis ini sudah punya pemilik, tidak bisa dihapus");
+
+    new q[96];
+    format(q, sizeof(q), "DELETE FROM `bizz` WHERE `bID` = %d", b);
+    mysql_tquery(mMysql, q);
+    format(q, sizeof(q), "DELETE FROM `bizz_stats` WHERE `bID` = %d", b);
+    mysql_tquery(mMysql, q);
+
+    Delete3DTextLabel(BizzInfo[b][bLabel]);
+    DestroyDynamicArea(BizzInfo[b][bEntranceArea]);
+    DestroyDynamicArea(BizzInfo[b][bExitArea]);
+    BizzInfo[b][bEntranceX] = 0.0, BizzInfo[b][bEntranceY] = 0.0, BizzInfo[b][bEntranceZ] = 0.0;
+    gBizzRows--;
+    TotalBizz--;
+
+    new msg[144];
+    format(msg, sizeof(msg), "INFO: "W"Bisnis '%s' (ID %d) dihapus. Sisa icon hilang setelah restart.", BizzInfo[b][bMessage], b);
+    return SCM(playerid, COLOR_SERVER, msg);
+}
+
 stock OwnerPanel_OnDialogResponse(playerid, dialogid, response, listitem, const inputtext[])
 {
     if(dialogid >= 9901 && dialogid <= 9905 && (admin_level[playerid] < 7 || !admin_logged[playerid])) return 1;
+    if(dialogid == 12936)
+    {
+        if(response && admin_level[playerid] >= 7 && admin_logged[playerid]) RenameBizz(playerid, inputtext);
+        return 1;
+    }
+    if(dialogid == 12937)
+    {
+        if(response && admin_level[playerid] >= 7 && admin_logged[playerid]) DeleteLastBizz(playerid);
+        return 1;
+    }
     if(dialogid == 12935)
     {
         if(response && admin_level[playerid] >= 7 && admin_logged[playerid]) AddBizz(playerid, GetPVarInt(playerid, "newbizz_type"), inputtext);
@@ -59726,6 +59785,14 @@ stock OwnerPanel_OnDialogResponse(playerid, dialogid, response, listitem, const 
         if(!response) return 1;
         switch(listitem)
         {
+            case 7: ShowPlayerDialog(playerid, 12936, DIALOG_STYLE_INPUT, "Ganti Nama Bisnis", "Berdiri di pintu bisnis, lalu ketik nama baru:", "Ganti", "Batal");
+            case 8:
+            {
+                if(gBizzRows <= FIRST_PANEL_BIZZ) return SCM(playerid, COLOR_RED, "ERROR: "W"Belum ada bisnis buatan panel");
+                new txt[144];
+                format(txt, sizeof(txt), "Hapus bisnis '%s' (ID %d)?\nTidak bisa dibatalkan.", BizzInfo[gBizzRows - 1][bMessage], gBizzRows - 1);
+                ShowPlayerDialog(playerid, 12937, DIALOG_STYLE_MSGBOX, "Hapus Bisnis", txt, "Hapus", "Batal");
+            }
             case 0: ShowPlayerDialog(playerid, 9902, DIALOG_STYLE_INPUT, "Spawn & Edit Object Baru", "Masukkan Model ID Object (contoh: 1215 lampu, 1280 kursi):", "Spawn", "Batal");
             case 1: SelectObject(playerid);
             case 2: ShowPlayerDialog(playerid, 9904, DIALOG_STYLE_INPUT, "Tambah Info 3D Label", "Ketik teks info (pakai \\n untuk baris baru):", "Buat", "Batal");
