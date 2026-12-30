@@ -59332,7 +59332,7 @@ new gOwnerShopCount = 0;
 new gPlayerInShop[MAX_PLAYERS] = {-1, ...};
 new gOwnerTimerStarted = 0;
 new bool:gShopLatch[MAX_PLAYERS]; // true = harus menjauh dari panah dulu
-new gTplFirst[MAX_PLAYERS], gTplCount[MAX_PLAYERS];
+new gTplObj[MAX_PLAYERS][24], gTplCount[MAX_PLAYERS];
 
 // Daftar 24 Skin/Baju Populer RP untuk Preview 3D
 new const gShopSkins[] = {
@@ -59594,7 +59594,7 @@ CMD:ownerpanel(playerid, params[])
     StartOwnerShopTimer();
     ShowPlayerDialog(playerid, 9901, DIALOG_STYLE_LIST,
         "{00FF88}Owner Panel - Midnight State RP",
-        "1. Spawn & Edit Object Baru (Auto-Save)\n2. Pilih & Edit Object Mapping (Select)\n3. Tambah Info 3D Label (Seperti Mayor Garage)\n4. Buat Toko Baru (Auto Masuk/Keluar + Preview 3D)\n5. Spawn Ped / Actor (NPC)\n6. Info Posisi (X, Y, Z, A)\n7. Hapus Object Terakhir\n8. Ganti Nama Bisnis Terdekat\n9. Hapus Bisnis Terbaru Buatan Panel\n10. Pasang/Pindah Gudang Stok ke Sini\n11. Bongkar Gudang Stok\n12. Daftar Object (Index)\n13. Cari Object\n14. Pasang Template Mapping\n15. Batalkan Template Terakhir",
+        "1. Spawn & Edit Object Baru (Auto-Save)\n2. Pilih & Edit Object Mapping (Select)\n3. Tambah Info 3D Label (Seperti Mayor Garage)\n4. Buat Toko Baru (Auto Masuk/Keluar + Preview 3D)\n5. Spawn Ped / Actor (NPC)\n6. Info Posisi (X, Y, Z, A)\n7. Hapus Object Terakhir\n8. Ganti Nama Bisnis Terdekat\n9. Hapus Bisnis Terbaru Buatan Panel\n10. Pasang/Pindah Gudang Stok ke Sini\n11. Bongkar Gudang Stok\n12. Editor Mapping (/om)\n13. Daftar Object (Index)\n14. Cari Object\n15. Pasang Template Mapping\n16. Batalkan Template Terakhir",
         "Pilih", "Tutup");
     return 1;
 }
@@ -59638,6 +59638,8 @@ CMD:beli(playerid, params[])
 
 public OnPlayerSelectDynamicObject(playerid, objectid, modelid, Float:x, Float:y, Float:z)
 {
+    if(!IsMapper(playerid)) return 1;
+    if(FindOwnerObj(objectid) == -1) return OmMsg(playerid, "[MAP] Ini bukan object buatan panel, tidak bisa diedit.");
     gOwnerLastObj[playerid] = objectid;
     EditDynamicObject(playerid, objectid);
     return 1;
@@ -59795,10 +59797,12 @@ new const Float:gDepotLayout[DEPOT_PARTS][5] = { // model, kanan, depan, tinggi,
     {1226.0, 8.80, 8.80, 3.80, 180.0}
 };
 new gDepotObj[DEPOT_PARTS], Text3D:gDepotLabel, gDepotPickup, bool:gDepotBuilt;
+new Float:gDepotX, Float:gDepotY, Float:gDepotZ, Float:gDepotA;
 
 stock BuildDepot(Float:x, Float:y, Float:z, Float:a)
 {
     RemoveDepot();
+    gDepotX = x, gDepotY = y, gDepotZ = z, gDepotA = a;
     new Float:ground = z - 1.0;
     for(new i = 0; i < DEPOT_PARTS; i++)
     {
@@ -59824,6 +59828,17 @@ stock RemoveDepot()
     return 1;
 }
 
+stock SaveDepot()
+{
+    new line[96];
+    new File:fh = fopen("gudang_stok.cfg", io_write);
+    if(!fh) return 0;
+    format(line, sizeof(line), "%.4f %.4f %.4f %.4f", gDepotX, gDepotY, gDepotZ, gDepotA);
+    fwrite(fh, line);
+    fclose(fh);
+    return 1;
+}
+
 stock PlaceDepot(playerid)
 {
     if(GetPlayerInterior(playerid) != 0 || GetPlayerVirtualWorld(playerid) != 0 || GetPlayerState(playerid) != PLAYER_STATE_ONFOOT)
@@ -59834,13 +59849,7 @@ stock PlaceDepot(playerid)
     GetPlayerFacingAngle(playerid, a);
     BuildDepot(x, y, z, a);
 
-    new File:fh = fopen("gudang_stok.cfg", io_write);
-    if(fh)
-    {
-        format(line, sizeof(line), "%.4f %.4f %.4f %.4f", x, y, z, a);
-        fwrite(fh, line);
-        fclose(fh);
-    }
+    SaveDepot();
     return SCM(playerid, COLOR_SERVER, "INFO: "W"Gudang dipasang. Pintunya di arah hadapmu.");
 }
 
@@ -60001,7 +60010,6 @@ stock PlaceTemplate(playerid, t)
     new Float:x, Float:y, Float:z, Float:a;
     GetPlayerPos(playerid, x, y, z);
     GetPlayerFacingAngle(playerid, a);
-    gTplFirst[playerid] = gOwnerObjCount;
     gTplCount[playerid] = count;
     for(new n = start; n < start + count; n++)
     {
@@ -60013,6 +60021,7 @@ stock PlaceTemplate(playerid, t)
         gOwnerObjs[i][oZ] = z - 1.0 + gTplParts[n][3];
         gOwnerObjs[i][oRX] = 0.0; gOwnerObjs[i][oRY] = 0.0; gOwnerObjs[i][oRZ] = a + gTplParts[n][4];
         gOwnerObjs[i][oObjID] = CreateDynamicObject(model, gOwnerObjs[i][oX], gOwnerObjs[i][oY], gOwnerObjs[i][oZ], 0.0, 0.0, gOwnerObjs[i][oRZ]);
+        gTplObj[playerid][n - start] = gOwnerObjs[i][oObjID];
     }
     SaveOwnerObjectsSilent();
     Streamer_Update(playerid);
@@ -60022,9 +60031,10 @@ stock PlaceTemplate(playerid, t)
 stock UndoTemplate(playerid)
 {
     if(!gTplCount[playerid]) return SCM(playerid, COLOR_RED, "ERROR: "W"Tidak ada template yang bisa dibatalkan");
-    for(new i = gTplFirst[playerid]; i < gTplFirst[playerid] + gTplCount[playerid]; i++)
+    for(new n = 0; n < gTplCount[playerid]; n++)
     {
-        if(gOwnerObjs[i][oModel] <= 0) continue;
+        new i = FindOwnerObj(gTplObj[playerid][n]);
+        if(i == -1) continue;
         DestroyDynamicObject(gOwnerObjs[i][oObjID]);
         gOwnerObjs[i][oModel] = 0;
     }
@@ -60080,6 +60090,7 @@ stock ObjectTool_OnDialog(playerid, dialogid, response, listitem, const inputtex
 stock OwnerPanel_OnDialogResponse(playerid, dialogid, response, listitem, const inputtext[])
 {
     if(dialogid >= 9901 && dialogid <= 9905 && (admin_level[playerid] < 7 || !admin_logged[playerid])) return 1;
+    if(dialogid == 9906 || dialogid == 9907) return Editor_OnDialog(playerid, dialogid, response, listitem);
     if(dialogid == 12936)
     {
         if(response && admin_level[playerid] >= 7 && admin_logged[playerid]) RenameBizz(playerid, inputtext);
@@ -60100,10 +60111,11 @@ stock OwnerPanel_OnDialogResponse(playerid, dialogid, response, listitem, const 
         if(!response) return 1;
         switch(listitem)
         {
-            case 11: ShowOwnerObjectList(playerid, 0);
-            case 12: ShowPlayerDialog(playerid, 12941, DIALOG_STYLE_INPUT, "Cari Object", "Ketik nama (lampu, bangku, pagar, mesin)\natau ID model yang sudah dipasang:", "Cari", "Batal");
-            case 13: ShowPlayerDialog(playerid, 12942, DIALOG_STYLE_LIST, "Template Mapping", "Parkiran\nDepan Toko\nPos Polisi / Checkpoint", "Pasang", "Batal");
-            case 14: UndoTemplate(playerid);
+            case 11: PC_EmulateCommand(playerid, "/om");
+            case 12: ShowOwnerObjectList(playerid, 0);
+            case 13: ShowPlayerDialog(playerid, 12941, DIALOG_STYLE_INPUT, "Cari Object", "Ketik nama (lampu, bangku, pagar, mesin)\natau ID model yang sudah dipasang:", "Cari", "Batal");
+            case 14: ShowPlayerDialog(playerid, 12942, DIALOG_STYLE_LIST, "Template Mapping", "Parkiran\nDepan Toko\nPos Polisi / Checkpoint", "Pasang", "Batal");
+            case 15: UndoTemplate(playerid);
             case 9: PlaceDepot(playerid);
             case 10:
             {
@@ -60256,3 +60268,5 @@ stock OwnerPanel_OnDialogResponse(playerid, dialogid, response, listitem, const 
     }
     return 0;
 }
+
+#include "object_editor.pwn"
